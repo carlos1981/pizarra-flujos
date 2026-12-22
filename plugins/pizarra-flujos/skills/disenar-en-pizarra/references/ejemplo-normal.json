@@ -1,0 +1,145 @@
+{
+  "board": {
+    "name": "Alta de incidencias"
+  },
+  "items": [
+    {
+      "ref": "nota",
+      "kind": "nota",
+      "title": "Alta de incidencias · marco normal",
+      "notes": "Objetivo: que cualquier usuario abra una incidencia desde un formulario y reciba confirmación.\nSupuestos: Jira es el sistema de tickets; Soporte L1 atiende.\nEspecificación: openspec/changes/alta-de-incidencias/",
+      "top": true
+    },
+    {
+      "ref": "u",
+      "kind": "pin",
+      "pin": "usuario",
+      "title": "Usuario",
+      "attach": "f1"
+    },
+    {
+      "ref": "f1",
+      "kind": "paso",
+      "title": "1.1 · Rellenar el formulario",
+      "notes": "Título, descripción, impacto y adjuntos opcionales.",
+      "limits": [
+        {
+          "t": "Adjunto demasiado grande",
+          "st": "ok",
+          "how": "Límite de 10 MB con aviso en el propio campo"
+        }
+      ]
+    },
+    {
+      "ref": "f2",
+      "kind": "decision",
+      "title": "1.2 · ¿Datos válidos?",
+      "limits": [
+        {
+          "t": "Falta un campo obligatorio",
+          "st": "ok",
+          "how": "Se marca el campo y no se envía (vuelve a 1.1)"
+        },
+        "El texto viene en otro idioma"
+      ],
+      "gherkin": "Escenario: 1.2 · ¿Datos válidos? · falta la descripción\n  Dado que el usuario ha rellenado el formulario (1.1)\n  Cuando lo envía sin descripción\n  Entonces ve un aviso junto al campo\n  Y no se crea ninguna solicitud"
+    },
+    {
+      "ref": "j1",
+      "kind": "sistema",
+      "title": "2.1 · Crear el ticket en Jira",
+      "dur": "5 s",
+      "limits": [
+        {
+          "t": "Jira no responde (timeout)",
+          "st": "ok",
+          "how": "3 reintentos y aviso al equipo (3.2)"
+        },
+        {
+          "t": "Se envía dos veces",
+          "st": "ok",
+          "how": "Clave de idempotencia por solicitud"
+        }
+      ]
+    },
+    {
+      "ref": "j2",
+      "kind": "decision",
+      "title": "2.2 · ¿Ticket creado?"
+    },
+    {
+      "ref": "c1",
+      "kind": "accion",
+      "title": "3.1 · Correo de confirmación",
+      "trigger": "Ticket creado",
+      "system": "Correo",
+      "limits": [
+        "El correo rebota"
+      ]
+    },
+    {
+      "ref": "j3",
+      "kind": "equipo",
+      "title": "3.2 · Avisar a Soporte L1 del fallo",
+      "teams": [
+        "Soporte L1"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "f1",
+      "to": "f2"
+    },
+    {
+      "from": "f2",
+      "to": "j1",
+      "label": "Sí"
+    },
+    {
+      "from": "f2",
+      "to": "f1",
+      "label": "No"
+    },
+    {
+      "from": "j1",
+      "to": "j2"
+    },
+    {
+      "from": "j2",
+      "to": "c1",
+      "label": "Sí"
+    },
+    {
+      "from": "j2",
+      "to": "j3",
+      "label": "No"
+    }
+  ],
+  "zones": [
+    {
+      "title": "1 · Formulario",
+      "items": [
+        "f1",
+        "f2"
+      ],
+      "color": "nar"
+    },
+    {
+      "title": "2 · Integración con Jira",
+      "items": [
+        "j1",
+        "j2"
+      ],
+      "color": "ros"
+    },
+    {
+      "title": "3 · Avisos",
+      "items": [
+        "c1",
+        "j3"
+      ],
+      "color": "ama"
+    }
+  ]
+}

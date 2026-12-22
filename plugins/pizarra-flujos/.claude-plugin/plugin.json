@@ -1,0 +1,17 @@
+{
+  "name": "pizarra-flujos",
+  "version": "3.10.1",
+  "description": "Pizarra de flujos para Claude: instala la app, dibuja flujos y procesos y diseña funcionalidades desde una descripción con OpenSpec, Gherkin y casos límite.",
+  "author": {
+    "name": "carlos1981"
+  },
+  "repository": "https://github.com/carlos1981/pizarra-flujos",
+  "keywords": [
+    "flujos",
+    "procesos",
+    "diagramas",
+    "gherkin",
+    "openspec",
+    "bpm"
+  ]
+}

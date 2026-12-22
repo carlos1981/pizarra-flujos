@@ -169,8 +169,17 @@ button.chip{min-height:28px}
   <nav id="crumbs" aria-label="Niveles"></nav>
   <button id="newBoard">Nuevo flujo</button>
   <button id="renBoard" style="display:none">Renombrar</button>
-  <button id="exp" title="Guardar este flujo completo, con todos sus procesos, en un archivo .json para llevarlo a otro sitio">Exportar flujo</button>
-  <button id="imp" title="Traer un flujo desde un archivo .json exportado">Importar flujo</button>
+  <div class="hdm" id="ioWrap"><button id="ioBtn" aria-haspopup="true" aria-expanded="false" title="Exportar e importar">Archivo <span aria-hidden="true">▾</span></button>
+   <div class="hdmenu" id="ioMenu" role="menu" hidden>
+    <button id="exp" role="menuitem" title="Guardar este flujo completo, con todos sus procesos, en un archivo .json para llevarlo a otro sitio">Exportar flujo (.json)</button>
+    <button id="imp" role="menuitem" title="Traer un flujo desde un archivo .json exportado">Importar flujo (.json)</button>
+    <hr>
+    <button id="pdfBtn" role="menuitem" title="Exportar este proceso o el flujo completo a PDF">Exportar a PDF…</button>
+    <hr>
+    <button id="gkExpBtn" role="menuitem">Exportar Gherkin (.feature)…</button>
+    <button id="gkImpBtn" role="menuitem">Importar Gherkin (.feature)…</button>
+   </div></div>
+  <div class="hseg" role="group" aria-label="Vistas"><button id="gkBtn" aria-pressed="false" title="Modo Gherkin: al pasar el ratón por un paso ves su escenario Gherkin">Gherkin</button><button id="lmBtn" aria-pressed="false" title="Casos límite: destaca las tarjetas que los tienen y los muestra al pasar el ratón">Casos límite</button></div>
   <button id="playBtn" title="Ejecutar el flujo: avanza solo y se para en las decisiones para que elijas camino"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg> Ejecutar</button>
   <button id="simBtn" title="Simular 200 ejecuciones al azar para ver por dónde pasa el flujo y cuánto tarda">Simular</button>
   <span class="sp"></span>
@@ -358,6 +367,8 @@ button.chip{min-height:28px}
   <div id="sbx" class="sb" aria-hidden="true"><i></i></div><div id="sby" class="sb" aria-hidden="true"><i></i></div>
   <div id="hint">Clic en una tarjeta: resumen · Doble clic: su ficha · Botón derecho: crear su proceso y más acciones · Doble clic en el lienzo: crear · H o espacio: mano · ▶ Ejecutar: el flujo avanza solo</div>
   <div id="pop"></div>
+  <div id="lmBar" hidden><b>Casos límite</b><span id="lmInfo"></span><button data-lmb="off" aria-label="Salir del modo casos límite" title="Salir">×</button></div>
+  <div id="gkBar" hidden><b>Modo Gherkin</b><span>Pasa el ratón por un paso para ver su escenario · clic para fijarlo y copiarlo</span><button data-gkb="exp">Exportar .feature</button><button data-gkb="imp">Importar .feature</button><button data-gkb="off" aria-label="Salir del modo Gherkin" title="Salir">×</button></div>
   <div id="apM" role="dialog" aria-modal="true" aria-labelledby="apT"><div class="box" id="apBox"></div></div>
   <div id="band"></div><div id="msbar"><span id="msn"></span><button id="msZone" title="Ctrl+G">Agrupar en una caja</button><button id="msDel">Eliminar</button><button id="msClr">Quitar selección</button></div>
   <div id="cmenu" role="menu"></div>
@@ -476,6 +487,41 @@ button.chip{min-height:28px}
 #apM .prev .ph img{max-height:22px;max-width:100px}#apM .prev .ph .d{width:8px;height:8px;border-radius:50%;background:var(--yel)}#apM .prev .ph span.b{margin-left:auto;background:var(--mag);color:var(--onMag);border-radius:7px;padding:3px 10px;font-size:12px}
 #apM .prev .pb{display:flex;gap:8px;padding:10px 12px;font-size:12.5px;align-items:center}#apM .prev .pb i{font-style:normal;border-radius:6px;padding:3px 8px;color:#181232}#apM .prev .pb a{color:var(--mag);font-weight:700;text-decoration:underline dotted}
 #apM .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}#apM .b .sp{flex:1}
+#pdfOv{position:fixed;inset:0;z-index:30;background:rgb(24 18 50/.55);display:grid;place-items:center}#pdfOv>div{background:var(--panel);color:var(--ink);border-radius:14px;padding:18px 24px;display:flex;flex-direction:column;gap:4px;min-width:280px;box-shadow:0 12px 40px rgb(0 0 0/.3)}#pdfOv span{color:var(--mut);font-size:13px}
+#xmodal .pdfo{display:flex;flex-direction:column;gap:8px;font-size:14px}#xmodal .pdfo label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}#xmodal .pdfo input{margin-top:3px;flex:none;width:auto;min-height:0}
+#gkPop{position:absolute;z-index:7;max-width:440px;min-width:260px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--mag);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgb(24 18 50/.18);pointer-events:none;display:none}
+#gkPop .gkt{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+#gkPop pre,#pop .gkpre,.gks textarea{font:12.5px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:pre-wrap;margin:0;color:var(--ink)}
+#pop .gkpre{max-height:46vh;overflow:auto;background:var(--soft,rgb(24 18 50/.04));border-radius:8px;padding:8px 10px;margin-top:6px}
+.gkk{color:var(--mag)}.gkh{color:var(--ink)}.gkq{color:var(--ink);font-weight:600}
+.gks textarea{min-height:170px;width:100%;tab-size:2}.gks .gkb{display:flex;gap:8px;margin-top:6px}
+#gkBtn[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:var(--onMag,#fff)}
+#gkBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;background:var(--b1);color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgb(24 18 50/.3);font-size:13.5px;max-width:calc(100% - 24px);flex-wrap:wrap}
+#gkBar[hidden]{display:none}#gkBar span{color:#d6d5dc}#gkBar button{min-height:32px;background:rgb(255 255 255/.1);border-color:rgb(255 255 255/.25);color:#fff;font-size:13px}#gkBar button[data-gkb=off]{width:32px;padding:0;font-size:17px}
+body.gkmode .node{cursor:help}
+@property --lmA{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes lmSpin{to{--lmA:360deg}}
+body.lmode .node.haslim::before{content:'';position:absolute;inset:-6px;border-radius:17px;padding:3px;background:conic-gradient(from var(--lmA),var(--mag),var(--ora),var(--yel),var(--ora),var(--mag));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:lmSpin 2.2s linear infinite;pointer-events:none}
+body.lmode .node.haslim:not(.limpend)::before{background:conic-gradient(from var(--lmA),#1f9d6b,#9ee0bf,#1f9d6b,#9ee0bf,#1f9d6b);animation-duration:5s}
+body.lmode .node:not(.haslim){opacity:.4}body.lmode .node.haslim{cursor:help}
+@media (prefers-reduced-motion:reduce){body.lmode .node.haslim::before{animation:none}}
+#lmPop{position:absolute;z-index:7;width:380px;max-width:calc(100% - 8px);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ora);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgb(24 18 50/.18);pointer-events:none;display:none}
+.lmt{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);margin-bottom:6px}.lmt b{color:var(--mag)}
+.lmul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}.lmul li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.4}
+.lmb{flex:none;font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 7px;margin-top:1px;background:var(--mag);color:var(--onMag,#fff)}
+.lmul li.st-ok .lmb{background:#1f9d6b;color:#fff}.lmul li.st-na .lmb{background:var(--line);color:var(--mut)}.lmul li.st-na .lmtx{color:var(--mut);text-decoration:line-through}
+.lmhow{color:var(--mut);font-size:12.5px;margin-top:2px}.lmno{font-style:italic}
+.lms .lmi{border:1px solid var(--line);border-left:3px solid var(--mag);border-radius:8px;padding:6px;margin-bottom:6px;display:flex;flex-direction:column;gap:5px}.lms .lmi.st-ok{border-left-color:#1f9d6b}.lms .lmi.st-na{border-left-color:var(--line);opacity:.75}
+.lms .lmr{display:flex;gap:6px}.lms .lmr input{flex:1;min-width:0}.lms .lmr select{width:auto;flex:none}.lms .lmr button{flex:none;width:34px;padding:0}
+.lms .lmi input[data-lmh]{font-size:13px}
+.lms .lmsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:12.5px}.lms .lmsug span{color:var(--mut)}.lms .lmsug button{min-height:28px;font-size:12.5px;padding:0 9px;border-radius:999px}
+#lmBtn[aria-pressed=true]{background:var(--ora);border-color:var(--ora);color:#181232}
+#lmBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;background:var(--b1);color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgb(24 18 50/.3);font-size:13.5px;max-width:calc(100% - 24px)}
+#lmBar[hidden]{display:none}#lmBar span{color:#d6d5dc}#lmBar button{width:32px;min-height:32px;padding:0;font-size:17px;background:rgb(255 255 255/.1);border-color:rgb(255 255 255/.25);color:#fff}
+header .hdm{position:relative}header .hdmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:250px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgb(24 18 50/.25);display:flex;flex-direction:column}
+header .hdmenu[hidden]{display:none}header .hdmenu button{background:transparent;border-color:transparent;color:var(--ink);justify-content:flex-start;text-align:left;width:100%;font-weight:400}header .hdmenu button:hover,header .hdmenu button:focus-visible{background:var(--soft)}
+header .hdmenu hr{border:none;border-top:1px solid var(--line);margin:4px 2px}
+header .hseg{display:inline-flex}header .hseg button:first-child{border-radius:10px 0 0 10px}header .hseg button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
 #modal{position:fixed;inset:0;background:rgb(24 18 50/.45);display:none;place-items:center;z-index:20;padding:16px}
 #modal .box{background:var(--panel);border-radius:14px;padding:20px;width:400px;max-width:100%}
 #modal h3{margin:0 0 10px;font-size:18px}
@@ -547,7 +593,7 @@ function personaAv(n,small){const t=PT(n),r=personaRef(n),col=(n.ptype==='equipo
  return`<span class="pav${small?' sm':''}" style="--pc:${col};--pt:${t.t}">${ini?esc(ini):picon(t.id,small?11:20)}${ini?`<i>${picon(t.id,small?8:11)}</i>`:''}</span>`}
 function pinHTML(n){const v=PINK(n);let c,lab=n.title||'',sub='';
  if(v.id==='usuario'){const t=PT(n),r=personaRef(n);c=personaAv(n);lab=lab||r?.name||'Usuario';sub=t.n+(r&&r.sub?' · '+r.sub:'')}
- else{c=`<span class="pav pg" style="--pc:${v.c};--pt:${v.t}">${v.g}</span>`;lab=lab||v.d;sub=v.id==='pendiente'&&n.owner?'Decide: '+n.owner:(lab===v.d?'':v.n)}
+ else{const dec=v.id==='pendiente'&&(n.checks||[]).find(x=>x.d);c=dec?`<span class="pav pg" style="--pc:#1f9d6b;--pt:#fff" title="Decidido">✓</span>`:`<span class="pav pg" style="--pc:${v.c};--pt:${v.t}">${v.g}</span>`;lab=lab||v.d;sub=dec?'Decidido: '+dec.t:v.id==='pendiente'&&n.owner?'Decide: '+n.owner:(lab===v.d?'':v.n)}
  return`<div class="pinc">${c}</div><div class="pinl"><b>${esc(lab)}</b><span>${esc(sub)}</span></div>`}
 // ---- duraciones: «30 min», «2 h», «1,5 h», «1 d» (día laborable de 8 h), «45 s», «2h 30m»; un número solo son minutos ----
 function durMin(s){if(s==null||s==='')return 0;if(typeof s==='number')return s;let t=0,ok=false;
@@ -674,10 +720,10 @@ function renderNode(id){
  if(isZone(n)){renderZone(id,n,el);return}
  if(el&&el.parentNode!==nodesEl){el.remove();nodeEls.delete(id);el=null}
  if(!el){el=document.createElement('div');el.dataset.id=id;nodesEl.appendChild(el);nodeEls.set(id,el)}
- el.className=`node k-${KN[n.kind]?n.kind:'paso'}${n.kind==='accion'?' st-'+(n.stage||'actual'):''}${n.kind==='nota'?' c-'+(n.color||'yel'):''}${n.kind==='tarea'?' p-'+(n.prio||'media')+(n.done?' done':''):''}${n.child?' haschild':''}${n.status==='hecho'?' k-hecho':''}${sel===id?' sel':''}${msel.has(id)?' msel':''}${playCls(id)}${matches(n)?'':' dim'}`;
+ el.className=`node k-${KN[n.kind]?n.kind:'paso'}${n.kind==='accion'?' st-'+(n.stage||'actual'):''}${n.kind==='nota'?' c-'+(n.color||'yel'):''}${n.kind==='tarea'?' p-'+(n.prio||'media')+(n.done?' done':''):''}${n.child?' haschild':''}${(()=>{const L=lmList(n);return L.length?' haslim'+(L.some(l=>(l.st||'pend')==='pend')?' limpend':''):''})()}${n.status==='hecho'?' k-hecho':''}${sel===id?' sel':''}${msel.has(id)?' msel':''}${playCls(id)}${matches(n)?'':' dim'}`;
  el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.display=hidMap.has(id)?'none':'';
  const h=nodeHTML(n,id);if(el._h!==h){el.innerHTML=h;el._h=h}}
-function renderAll(){calcHidden();calcRefs();requestAnimationFrame(()=>{cBox=contentBox();drawSB();if(typeof simDraw==='function')simDraw()});for(const id of [...nodeEls.keys()])if(!nodes.has(id))renderNode(id);for(const id of nodes.keys())if(!isZone(nodes.get(id)))renderNode(id);for(const id of nodes.keys())if(isZone(nodes.get(id)))renderNode(id);renderEdges();renderTags();
+function renderAll(){calcHidden();calcRefs();try{lmBarUpd()}catch(e){}requestAnimationFrame(()=>{cBox=contentBox();drawSB();if(typeof simDraw==='function')simDraw()});for(const id of [...nodeEls.keys()])if(!nodes.has(id))renderNode(id);for(const id of nodes.keys())if(!isZone(nodes.get(id)))renderNode(id);for(const id of nodes.keys())if(isZone(nodes.get(id)))renderNode(id);renderEdges();renderTags();
  $('#empty').style.display=(live||!DB)&&!boards.size?'grid':'none';
  $('#blank').style.display=board&&loaded&&!nodes.size?'grid':'none'}
 
@@ -903,13 +949,13 @@ function showPop(id){hidePop();const el=nodeEls.get(id);if(!el)return;
   let x=r.right-w.left+12;if(x+330>w.width)x=r.left-w.left-332;if(x<4)x=Math.max(4,Math.min(w.width-334,r.left-w.left));
   let y=r.top-w.top;if(x===Math.max(4,Math.min(w.width-334,r.left-w.left)))y=r.bottom-w.top+8;y=Math.max(4,Math.min(w.height-ph-4,y));
   pop.style.left=x+'px';pop.style.top=y+'px'}}
-function hidePop(){pop.style.display='none';pop._id=null}
+function hidePop(){pop.style.display='none';pop._id=null;pop.style.width=''}
 pop.addEventListener('click',e=>{const nr=e.target.closest('.nref');if(nr){e.preventDefault();hidePop();goRef(nr.dataset.ref);return}
  const b=e.target.closest('[data-pop]');if(!b)return;const id=pop._id;const a=b.dataset.pop;hidePop();if(!id)return;
  if(a==='edit')select(id,true);else if(a==='enter')enterNode(id)});
 function clickNode(id){const n=nodes.get(id);if(!n)return;
  if(drawer.classList.contains('open')&&!isZone(n)){select(id,true);return}/* con la ficha completa abierta, el clic cambia de tarjeta */
- select(id,false);if(n.kind!=='nota'&&!isZone(n))showPop(id)}
+ select(id,false);if(gkOn&&gkPinned(id))return;if(lmOn&&lmPinned(id))return;if(n.kind!=='nota'&&!isZone(n))showPop(id)}
 
 /* ---------- edge popup ---------- */
 const ep=$('#edgePop');
@@ -974,7 +1020,7 @@ function drawRender(){
    :v.id==='pendiente'?`<div style="margin-top:8px"><label for="dOwner" style="font-size:12.5px;color:var(--mut)">Quién tiene que decidir</label><input id="dOwner" value="${esc(n.owner)}" placeholder="Persona o equipo" list="peopleList"${dis}></div>`:''}</section>
   <section><h3>${v.id==='usuario'?'Qué hace en el flujo':v.id==='aviso'?'Detalle del aviso':'Contexto y opciones'} <small>se ve al pasar el ratón y al ejecutar</small></h3><textarea id="dNotes" placeholder="${v.id==='usuario'?'Crea el ticket, recibe el aviso, valida la respuesta…':v.id==='aviso'?'Riesgo, requisito, algo a tener en cuenta…':'Qué opciones hay, qué falta para decidir…'}"${dis}>${esc(n.notes)}</textarea></section>
   <section><h3>Conectado a <small>líneas de vínculo, no cuentan como camino</small></h3><div class="lnk">${lst(L)||'<span style="color:var(--mut);font-size:13.5px">Sin conectar: arrastra desde uno de sus puntos hasta una tarjeta</span>'}</div>${linkPick}</section>
-  ${v.id==='pendiente'?checkS('Opciones o pasos para decidir','Nueva opción y pulsar Intro'):''}
+  ${v.id==='pendiente'?checkS('Opciones · marca la elegida cuando se decida','Nueva opción y pulsar Intro'):''}
   ${tagsS}`;
  }else if(n.kind==='zona'){
   const K=[...nodes].filter(([k])=>inside(n,k));
@@ -1039,6 +1085,8 @@ const AP=(n.people||[]).filter(x=>people.has(x)),AT=(n.terms||[]).filter(x=>glos
  if(n.kind!=='pin'){const i1=body.indexOf('</section>'),i2=i1<0?-1:body.indexOf('</section>',i1+10);if(i2>0)body=body.slice(0,i2+10)+assocS+body.slice(i2+10);else body+=assocS}
  drawer.innerHTML=body+`<div class="meta" id="dMeta"></div>`+actS;
  {const ta=$('#dNotes');if(ta){const d=document.createElement('div');d.id='dRefs';d.className='refs';ta.after(d);updRefs()}}
+ try{gkDrawer()}catch(e){}
+ try{lmDrawer()}catch(e){}
  const t=$('#dTitle');t.style.height='auto';t.style.height=t.scrollHeight+'px';
  meta(n)}
 function createZone(){if(RO||!board)return;const s0=sel&&nodes.get(sel)&&!isZone(nodes.get(sel))?nodes.get(sel):null;
@@ -1405,6 +1453,13 @@ const CTX=[
  {on:'canvas',label:'▶ Ejecutar el flujo',run:()=>{stopPlay();startPlay()}},
  {on:'canvas',label:'Encajar todo en pantalla',sep:true,run:()=>fit()},
  {on:'canvas',label:'Exportar flujo…',run:()=>$('#exp').click()},
+ {on:'canvas',label:'Exportar a PDF…',run:()=>pdfDialog()},
+ {on:'canvas',label:'Exportar Gherkin (.feature)…',run:()=>gkExportDialog()},
+ {on:'canvas',label:c=>gkOn?'Salir del modo Gherkin':'Modo Gherkin',run:()=>gkToggle()},
+ {on:'canvas',label:c=>lmOn?'Salir del modo casos límite':'Modo casos límite',run:()=>lmToggle()},
+ {on:'node',label:'Ver sus casos límite',when:c=>lmList(c.n).length>0,run:c=>{select(c.id,false);lmPinned(c.id)}},
+ {on:'node',label:'Ver su Gherkin',when:c=>gkHas(c.n),run:c=>{select(c.id,false);gkPinned(c.id)}},
+ {on:'canvas',label:'Importar Gherkin (.feature)…',when:()=>!RO,run:()=>gkImportDialog()},
  // elemento (tarjeta, nota, tarea, acción)
  {on:'node',label:c=>c.n.child?'Abrir su proceso':'Crear su proceso',when:c=>canChild(c.n)&&(c.n.child||!RO),run:c=>enterNode(c.id,true)},
  {on:'node',label:'Abrir ficha',run:c=>select(c.id,true)},
@@ -1717,6 +1772,372 @@ $('#exp').onclick=async()=>{if(!board)return;flush();setSync('Preparando exporta
  $('#xDl').onclick=async()=>{let dl=null;try{dl=window.claude&&!window.claude.local?await window.claude.use('downloads'):null}catch(e){}
   if(dl){try{await dl.save({filename:fn,data:txt});toast('Descargado: '+fn,null);xClose()}catch(e){toast('No se descargó. Puedes usar «Copiar al portapapeles»',null)}return}
   try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Descargado: '+fn,null);xClose()}catch(e){toast('No se pudo descargar: usa «Copiar al portapapeles»',null)}}};
+
+/* ---------- exportar a PDF ---------- */
+// Sin librerías: se lee lo que hay dibujado en el lienzo (cajas, textos y flechas, con sus posiciones reales)
+// y se escribe un PDF vectorial con las fuentes estándar (Helvetica). Opcional: páginas con las fichas.
+const PDF_W1252={0x20AC:128,0x201A:130,0x0192:131,0x201E:132,0x2026:133,0x2020:134,0x2021:135,0x02C6:136,0x2030:137,0x0160:138,0x2039:139,0x0152:140,0x017D:142,0x2018:145,0x2019:146,0x201C:147,0x201D:148,0x2022:149,0x2013:150,0x2014:151,0x02DC:152,0x2122:153,0x0161:154,0x203A:155,0x0153:156,0x017E:158,0x0178:159};
+const PDF_ALT={'≥':'>=','≤':'<=','→':'->','←':'<-','↔':'<->','✓':'v','✔':'v','▶':'>','▸':'>','▾':'v','◂':'<','☐':'[ ]','☑':'[x]','↻':'(bucle)','⟳':'(bucle)','↵':'','❚':'|','≈':'~','≠':'!=','…':'...','·':'·','−':'-','\u00A0':' '};
+function pdfEnc(s){s=String(s||'').normalize('NFC');let o='';for(const ch of s){if(PDF_ALT[ch]!==undefined&&ch!=='·'&&ch!=='…'){o+=PDF_ALT[ch];continue}const c=ch.codePointAt(0);
+ if(c<128||(c>=160&&c<256))o+=String.fromCharCode(c);else if(PDF_W1252[c])o+=String.fromCharCode(PDF_W1252[c]);else if(PDF_ALT[ch]!==undefined)o+=PDF_ALT[ch];else if(c>=0x1F000||(c>=0x2600&&c<0x2800))o+='';else o+='?'}
+ return o.replace(/[\\()]/g,'\\$&').replace(/[\r\n\t]/g,' ')}
+const pdfN=v=>(Math.round(v*100)/100).toString();
+function pdfCol(s){const m=String(s||'').match(/rgba?\(([^)]+)\)/);if(!m)return null;const p=m[1].split(/[\s,/]+/).filter(Boolean).map(Number);if(p.length<3||p.some(isNaN))return null;return[p[0]/255,p[1]/255,p[2]/255,p.length>3?p[3]:1]}
+let pdfCtx=null;function pdfMeasure(str,size,bold,it){if(!pdfCtx)pdfCtx=document.createElement('canvas').getContext('2d');pdfCtx.font=`${it?'italic ':''}${bold?'bold ':''}${size}px Helvetica, Arial, sans-serif`;return pdfCtx.measureText(str).width}
+
+// --- captura de lo dibujado en el lienzo (coordenadas del mundo) ---
+function pdfCapture(){
+ const ops=[];let any=null;for(const[id,el]of nodeEls){const n=nodes.get(id);if(n&&el.offsetWidth&&!hidMap.has(id)){any=[el,n];break}}
+ if(!any)return{ops,bb:null};
+ const r0=any[0].getBoundingClientRect(),k=r0.width/any[0].offsetWidth||1,ox=r0.left-any[1].x*k,oy=r0.top-any[1].y*k;
+ const W=(x,y)=>[(x-ox)/k,(y-oy)/k];
+ const bb=[1e9,1e9,-1e9,-1e9];const grow=(x,y,w,h)=>{bb[0]=Math.min(bb[0],x);bb[1]=Math.min(bb[1],y);bb[2]=Math.max(bb[2],x+w);bb[3]=Math.max(bb[3],y+h)};
+ const SKIP=new Set(['ehs','zov','simL']);
+ const walk=(el,op)=>{if(el.nodeType!==1)return;if(SKIP.has(el.id))return;const tag=el.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='INPUT'||tag==='TEXTAREA'||tag==='IMG')return;
+  if(el.classList.contains('port')||el.classList.contains('zr')||el.classList.contains('eh')||el.classList.contains('hit'))return;
+  if(el.id==='edges'){for(const p of el.querySelectorAll('#eg path.e'))pdfPath(p);return}
+  if(tag==='svg'||tag==='SVG')return;
+  const cs=getComputedStyle(el);if(cs.display==='none')return;const o=op*(+cs.opacity||0);if(o<.04)return;
+  const rc=el.getBoundingClientRect();let clip=false;
+  if(rc.width>0&&rc.height>0&&cs.visibility!=='hidden'){const[x,y]=W(rc.left,rc.top),w=rc.width/k,h=rc.height/k;
+   const rad=[cs.borderTopLeftRadius,cs.borderTopRightRadius,cs.borderBottomRightRadius,cs.borderBottomLeftRadius].map(v=>Math.min(parseFloat(v)||0,w/2,h/2));
+   const bg=pdfCol(cs.backgroundColor);const bw=[cs.borderTopWidth,cs.borderRightWidth,cs.borderBottomWidth,cs.borderLeftWidth].map(v=>parseFloat(v)||0);
+   const bc=[cs.borderTopColor,cs.borderRightColor,cs.borderBottomColor,cs.borderLeftColor].map(pdfCol);const bs=[cs.borderTopStyle,cs.borderRightStyle,cs.borderBottomStyle,cs.borderLeftStyle];
+   const hasB=bw.some((v,i)=>v>0&&bs[i]!=='none'&&bc[i]&&bc[i][3]>0);
+   if((bg&&bg[3]>0)||hasB){ops.push({t:'box',x,y,w,h,rad,bg:bg&&bg[3]>0?bg:null,bw,bc,bs,a:o});grow(x,y,w,h)}
+   if(cs.overflow!=='visible'&&!el.classList.contains('zone')){ops.push({t:'clip',x,y,w,h,rad});clip=true}}
+  for(const ch of el.childNodes){if(ch.nodeType===3)pdfText(ch,cs,o);else walk(ch,o)}
+  if(clip)ops.push({t:'unclip'})};
+ function pdfText(tn,cs,o){const raw=tn.data;if(!raw||!raw.trim()||cs.visibility==='hidden')return;const col=pdfCol(cs.color);if(!col)return;
+  const size=parseFloat(cs.fontSize)*1,bold=(+cs.fontWeight||400)>=600,it=cs.fontStyle==='italic',pre=/pre/.test(cs.whiteSpace);
+  const tt=cs.textTransform;const tf=s=>tt==='uppercase'?s.toUpperCase():tt==='lowercase'?s.toLowerCase():s;
+  const rg=document.createRange();rg.selectNodeContents(tn);const rs=[...rg.getClientRects()].filter(r=>r.width>0);if(!rs.length)return;
+  const lines=[];
+  if(rs.length===1&&!(pre&&/\n/.test(raw.trim()))){const wsAt=i=>{rg.setStart(tn,i);rg.setEnd(tn,i+1);const r=rg.getBoundingClientRect();return r.width>.5};let t=raw.replace(/\s+/g,' ').trim();if(/^\s/.test(raw)&&wsAt(0))t=' '+t;if(/\s$/.test(raw)&&raw.length>1&&wsAt(raw.length-1))t+=' ';lines.push({r:rs[0],s:t})}
+  else{let cur=null;for(let i=0;i<raw.length;i++){const c=raw[i];rg.setStart(tn,i);rg.setEnd(tn,i+1);const r=rg.getClientRects()[0];if(!r||(r.width===0&&!/\S/.test(c)))continue;
+    if(!cur||Math.abs(r.top-cur.top)>size*.5*k){cur={top:r.top,l:r.left,rt:r.right,b:r.bottom,s:''};lines.push(cur)}cur.s+=c;cur.rt=Math.max(cur.rt,r.right);cur.b=Math.max(cur.b,r.bottom)}
+   for(const L of lines){L.r={left:L.l,top:L.top,width:L.rt-L.l,height:L.b-L.top};L.s=pre?L.s.replace(/\n/g,' '):L.s.replace(/\s+/g,' ')}}
+  for(const L of lines){if(!L.s||!L.s.trim())continue;const[x,y]=W(L.r.left,L.r.top),w=L.r.width/k,h=L.r.height/k;ops.push({t:'text',x,y:y+h/2+size*.35,size,bold,it,col,s:tf(L.s),w,a:o})}}
+ function pdfPath(p){const cs=getComputedStyle(p);const o=+cs.opacity||1;if(o<.04)return;const d=p.getAttribute('d')||'';const nums=d.match(/-?\d*\.?\d+(e-?\d+)?/g)?.map(Number)||[];if(nums.length<8)return;
+  const col=pdfCol(cs.stroke)||[.45,.44,.5,1];const lw=parseFloat(cs.strokeWidth)||2;const dash=cs.strokeDasharray&&cs.strokeDasharray!=='none'?cs.strokeDasharray.split(/[\s,]+/).map(parseFloat).filter(v=>!isNaN(v)):null;
+  const pts=[];for(let i=0;i+1<nums.length;i+=2)pts.push([nums[i],nums[i+1]]);for(const q of pts)grow(q[0],q[1],0,0);
+  ops.push({t:'path',pts,col,lw,dash,arrow:!!p.getAttribute('marker-end'),a:o})}
+ walk($('#world'),1);
+ return{ops,bb:bb[0]<1e9?bb:null}}
+
+// --- escritura del PDF ---
+function pdfRound(x,y,w,h,r,H){const K=.5523;const[a,b,c,d]=r;const Y=v=>pdfN(H(v));const X=pdfN;
+ if(!a&&!b&&!c&&!d)return `${X(x)} ${Y(y+h)} ${pdfN(w)} ${pdfN(h)} re\n`;
+ let s=`${X(x+a)} ${Y(y)} m ${X(x+w-b)} ${Y(y)} l `;if(b)s+=`${X(x+w-b+b*K)} ${Y(y)} ${X(x+w)} ${Y(y+b-b*K)} ${X(x+w)} ${Y(y+b)} c `;
+ s+=`${X(x+w)} ${Y(y+h-c)} l `;if(c)s+=`${X(x+w)} ${Y(y+h-c+c*K)} ${X(x+w-c+c*K)} ${Y(y+h)} ${X(x+w-c)} ${Y(y+h)} c `;
+ s+=`${X(x+d)} ${Y(y+h)} l `;if(d)s+=`${X(x+d-d*K)} ${Y(y+h)} ${X(x)} ${Y(y+h-d+d*K)} ${X(x)} ${Y(y+h-d)} c `;
+ s+=`${X(x)} ${Y(y+a)} l `;if(a)s+=`${X(x)} ${Y(y+a-a*K)} ${X(x+a-a*K)} ${Y(y)} ${X(x+a)} ${Y(y)} c `;return s+'h\n'}
+const pdfRG=(c,f)=>`${pdfN(c[0])} ${pdfN(c[1])} ${pdfN(c[2])} ${f?'rg':'RG'}\n`;
+const pdfGS=a=>`/A${Math.max(0,Math.min(20,Math.round(a*20)))} gs\n`;
+function pdfFont(bold,it){return bold&&it?'/F4':bold?'/F2':it?'/F3':'/F1'}
+function pdfTextOp(x,yb,size,str,col,bold,it,tz){return `BT ${pdfFont(bold,it)} ${pdfN(size)} Tf ${tz?pdfN(tz)+' Tz ':''}${pdfRG(col,true)}${pdfN(x)} ${pdfN(yb)} Td (${pdfEnc(str)}) Tj ET\n`}
+// Página de diagrama: encaja la captura en la página, con cabecera y pie
+function pdfDiagram(cap,title,sub,pageNo){
+ // Escala de lectura (1 px de pantalla = 0,75 pt, como al 100 %); la página crece con el flujo (mínimo A3, máximo 14000 pt)
+ const bw=cap.bb[2]-cap.bb[0]+40,bh=cap.bb[3]-cap.bb[1]+40;const land=bw>=bh*.9;const M=32,TOP=58,BOT=30;
+ let s=.75;s=Math.min(s,(14000-2*M)/bw,(14000-TOP-BOT)/bh);
+ const PW=Math.max(land?1190.55:841.89,bw*s+2*M),PH=Math.max(land?841.89:1190.55,bh*s+TOP+BOT);const ox=M+((PW-2*M)-bw*s)/2-(cap.bb[0]-20)*s,oy=TOP+((PH-TOP-BOT)-bh*s)/2-(cap.bb[1]-20)*s;
+ const X=x=>ox+x*s,H=y=>PH-(oy+y*s);let c='';const ink=[24/255,18/255,50/255,1],mut=[.45,.44,.5,1];
+ for(const o of cap.ops){
+  if(o.t==='box'){const x=X(o.x),y=oy+o.y*s,w=o.w*s,h=o.h*s,rad=o.rad.map(v=>v*s);const Hy=v=>PH-v;
+   if(o.bg){c+='q '+pdfGS((o.bg[3]??1)*o.a)+pdfRG(o.bg,true)+pdfRound(x,y,w,h,rad,Hy)+'f Q\n'}
+   const bw=o.bw,uni=bw.every(v=>v===bw[0])&&o.bc.every(v=>v&&o.bc[0]&&v.join()===o.bc[0].join());
+   if(uni&&bw[0]>0&&o.bc[0]&&o.bs[0]!=='none'){const lw=bw[0]*s;c+='q '+pdfGS(o.bc[0][3]*o.a)+pdfRG(o.bc[0],false)+`${pdfN(lw)} w `+(o.bs[0]==='dashed'?`[${pdfN(4*s)} ${pdfN(3*s)}] 0 d `:o.bs[0]==='dotted'?`[${pdfN(1.2*s)} ${pdfN(2*s)}] 0 d `:'')+pdfRound(x+lw/2,y+lw/2,w-lw,h-lw,rad.map(v=>Math.max(0,v-lw/2)),Hy)+'S Q\n'}
+   else{const sides=[[x,y,w,bw[0]*s],[x+w-bw[1]*s,y,bw[1]*s,h],[x,y+h-bw[2]*s,w,bw[2]*s],[x,y,bw[3]*s,h]];sides.forEach((r,i)=>{if(bw[i]>0&&o.bc[i]&&o.bs[i]!=='none')c+='q '+pdfGS(o.bc[i][3]*o.a)+pdfRG(o.bc[i],true)+`${pdfN(r[0])} ${pdfN(PH-r[1]-r[3])} ${pdfN(r[2])} ${pdfN(r[3])} re f Q\n`})}}
+  else if(o.t==='clip'){c+='q '+pdfRound(X(o.x),oy+o.y*s,o.w*s,o.h*s,o.rad.map(v=>v*s),v=>PH-v)+'W n\n'}
+  else if(o.t==='unclip'){c+='Q\n'}
+  else if(o.t==='text'){const size=o.size*s;if(size<1.2)continue;const mw=pdfMeasure(o.s,o.size,o.bold,o.it);const tz=mw>2&&o.w>2?Math.max(55,Math.min(140,o.w/mw*100)):0;
+   c+='q '+pdfGS(o.col[3]*o.a)+pdfTextOp(X(o.x),H(o.y),size,o.s,o.col,o.bold,o.it,tz&&Math.abs(tz-100)>1?tz:0)+'Q\n'}
+  else if(o.t==='path'){const p=o.pts;let d=`${pdfN(X(p[0][0]))} ${pdfN(H(p[0][1]))} m `;for(let i=1;i+2<p.length;i+=3)d+=`${pdfN(X(p[i][0]))} ${pdfN(H(p[i][1]))} ${pdfN(X(p[i+1][0]))} ${pdfN(H(p[i+1][1]))} ${pdfN(X(p[i+2][0]))} ${pdfN(H(p[i+2][1]))} c `;
+   c+='q '+pdfGS(o.col[3]*o.a)+pdfRG(o.col,false)+`${pdfN(o.lw*s)} w 1 J `+(o.dash&&o.dash.length?`[${o.dash.map(v=>pdfN(v*s)).join(' ')}] 0 d `:'')+d+'S Q\n';
+   if(o.arrow){const e=p[p.length-1],f=p[p.length-2];let dx=e[0]-f[0],dy=e[1]-f[1];const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;const al=Math.max(9,o.lw*5),aw=al*.42;
+    const b=[e[0]-dx*al,e[1]-dy*al];const p1=[b[0]-dy*aw,b[1]+dx*aw],p2=[b[0]+dy*aw,b[1]-dx*aw];
+    c+='q '+pdfGS(o.col[3]*o.a)+pdfRG(o.col,true)+`${pdfN(X(e[0]))} ${pdfN(H(e[1]))} m ${pdfN(X(p1[0]))} ${pdfN(H(p1[1]))} l ${pdfN(X(p2[0]))} ${pdfN(H(p2[1]))} l h f Q\n`}}}
+ // cabecera y pie
+ let hd=pdfTextOp(M,PH-30,15,title,ink,true,false,0);if(sub)hd+=pdfTextOp(M,PH-46,9.5,sub,mut,false,false,0);
+ const mg=pdfCol(getComputedStyle(document.documentElement).getPropertyValue('--mag').trim().replace(/^#(..)(..)(..)$/,(m,a,b,d)=>`rgb(${parseInt(a,16)},${parseInt(b,16)},${parseInt(d,16)})`))||[.84,.11,.31,1];
+ hd+=pdfRG(mg,true)+`${pdfN(M)} ${pdfN(PH-TOP+6)} ${pdfN(PW-2*M)} 1.2 re f\n`;
+ hd+=pdfTextOp(PW-M-60,16,8.5,'Página '+pageNo,mut,false,false,0);
+ return{w:PW,h:PH,c:hd+c}}
+// Páginas de fichas: texto que fluye en A4
+function pdfFichas(items,title,startNo){const PW=595.28,PH=841.89,M=50,TW=PW-2*M;const pages=[];let c='',y=0,no=startNo;const ink=[24/255,18/255,50/255,1],mut=[.45,.44,.5,1],ink2=[66/255,63/255,83/255,1];
+ const newPage=()=>{if(c)pages.push({w:PW,h:PH,c:c+pdfTextOp(PW-M-50,24,8.5,'Página '+(no++),mut,false,false,0)});c=pdfTextOp(M,PH-46,13,title,ink,true,false,0);y=70};
+ const need=h=>{if(y+h>PH-50)newPage()};
+ const wrap=(str,size,bold,it,maxW)=>{const out=[];for(const para of String(str).split(/\n/)){let line='';for(const w of para.split(/\s+/)){if(!w)continue;const t=line?line+' '+w:w;if(pdfMeasure(t,size,bold,it)>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}return out};
+ const para=(str,size,{bold=false,it=false,col=ink2,indent=0,gap=3}={})=>{for(const L of wrap(str,size,bold,it,TW-indent)){need(size*1.35);c+=pdfTextOp(M+indent,PH-y-size,size,L,col,bold,it,0);y+=size*1.35}y+=gap};
+ newPage();
+ for(const it of items){need(40);c+=pdfRG(it.col||mut,true)+`${pdfN(M)} ${pdfN(PH-y-11)} 3 11 re f\n`;para(it.kind,8.5,{col:mut,indent:9,gap:0});para(it.title||'Sin título',12,{bold:true,col:ink,indent:9,gap:2});
+  for(const m of it.meta)para(m,9.5,{col:mut,indent:9,gap:1});
+  if(it.notes)para(it.notes,10.5,{indent:9,gap:3});
+  for(const f of it.fields)para(f,10,{indent:9,gap:1});
+  for(const ch of it.checks)para(ch,10,{indent:15,gap:1});
+  if(it.lims&&it.lims.length){para('Casos límite',9.5,{bold:true,col:ink,indent:9,gap:0});for(const l of it.lims)para('· '+l,10,{indent:15,gap:1})}
+  if(it.gk){y+=3;for(const gl of it.gk.split('\n')){if(!gl.trim()){y+=4;continue}const ind=(gl.match(/^ */)[0].length);const t=gl.trim();const m=t.match(/^(Esquema del escenario|Escenario|Ejemplos|Dado|Cuando|Entonces|Y|Pero)(:| )(.*)$/);
+   if(m){need(13);const x0=M+15+ind*4;c+=pdfTextOp(x0,PH-y-9.5,9.5,m[1]+(m[2]===':'?':':''),[.84,.11,.31,1],true,false,0);const kw=pdfMeasure(m[1]+(m[2]===':'?': ':' '),9.5,true,false);for(const [i,L] of wrap(m[3],9.5,false,false,TW-15-ind*4-kw).entries()){if(i)need(13);c+=pdfTextOp(x0+kw,PH-y-9.5,9.5,L,ink2,false,false,0);y+=13}}
+   else para(t,9.5,{indent:15+ind*4,gap:0})}y+=2}
+  y+=10}
+ pages.push({w:PW,h:PH,c:c+pdfTextOp(PW-M-50,24,8.5,'Página '+(no++),mut,false,false,0)});return pages}
+async function pdfBuild(pages,info){const objs=[];const add=s=>{objs.push(s);return objs.length};
+ const cat=add(''),pgs=add('');const fonts=['Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique'].map(f=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
+ const gs=[];for(let i=0;i<=20;i++)gs.push(add(`<< /Type /ExtGState /ca ${pdfN(i/20)} /CA ${pdfN(i/20)} >>`));
+ const res=`<< /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R /F4 ${fonts[3]} 0 R >> /ExtGState << ${gs.map((g,i)=>`/A${i} ${g} 0 R`).join(' ')} >> >>`;
+ const kids=[];const deflate=async s=>{if(typeof CompressionStream!=='function')return null;try{const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;const cs=new Blob([b]).stream().pipeThrough(new CompressionStream('deflate'));const u=new Uint8Array(await new Response(cs).arrayBuffer());let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return o}catch(e){return null}};
+ for(const p of pages){const z=await deflate(p.c);const st=add(z?`<< /Length ${z.length} /Filter /FlateDecode >>\nstream\n${z}\nendstream`:`<< /Length ${p.c.length} >>\nstream\n${p.c}\nendstream`);kids.push(add(`<< /Type /Page /Parent ${pgs} 0 R /MediaBox [0 0 ${pdfN(p.w)} ${pdfN(p.h)}] /Resources ${res} /Contents ${st} 0 R >>`))}
+ objs[cat-1]=`<< /Type /Catalog /Pages ${pgs} 0 R >>`;objs[pgs-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+ const inf=add(`<< /Title (${pdfEnc(info.title)}) /Producer (Pizarra de flujos) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g,'').slice(0,14)}) >>`);
+ let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const off=[];objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+ const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+ out+=`trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R /Info ${inf} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+ const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u}
+// Fichas de los elementos del proceso abierto
+function pdfItems(){const L=[...nodes].filter(([id,n])=>!hidMap.has(id)||true).filter(([,n])=>n&&n.kind);
+ L.sort((a,b)=>Math.round(a[1].x/160)-Math.round(b[1].x/160)||a[1].y-b[1].y);
+ return L.map(([id,n])=>{const kind=isZone(n)?'Caja':n.kind==='pin'?'Pin · '+PINK(n).n:n.kind==='nota'?'Nota':n.kind==='tarea'?'Tarea':n.kind==='accion'?'Acción':(KN[n.kind]?.n||'Paso');
+  const meta=[];if(isCard(n)){const st=STATUS.find(x=>x.id===n.status);if(st&&n.status&&n.status!=='pend')meta.push('Estado: '+st.n)}if(n.dur)meta.push('Duración: '+n.dur);if(n.owner)meta.push((n.kind==='pin'?'Decide: ':'Responsable: ')+n.owner);
+  if(n.kind==='accion'){if(n.trigger)meta.push('Cuándo: '+n.trigger);if(n.system)meta.push('Dónde: '+n.system)}
+  if(n.kind==='tarea'){if(n.due)meta.push('Fecha: '+n.due);if(n.prio)meta.push('Prioridad: '+n.prio)}
+  try{const T=teamsOf(n);if(T.length)meta.push('Equipos: '+T.map(([,t])=>t.name).join(', '))}catch(e){}
+  const pp=(n.people||[]).map(x=>people.get(x)?.name).filter(Boolean);if(pp.length)meta.push('Personas: '+pp.join(', '));
+  if(n.loop)meta.push('Bucle: hasta '+(n.loop.max||'?')+' vueltas'+(n.loop.until?' · '+n.loop.until:''));
+  if(n.child&&boards.has(n.child))meta.push('Tiene su proceso: '+(boards.get(n.child).name||''));
+  const col=pdfCol(getComputedStyle(nodeEls.get(id)?.querySelector('.nh')||nodeEls.get(id)||document.body).backgroundColor);
+  return{kind,title:n.title,notes:n.notes||'',meta,lims:lmList(n).map(l=>`${LM_ST[l.st||'pend']}: ${l.t}${l.how?' → '+l.how:''}`),gk:pdfGk&&gkHas(n)?gkOf(id).replace(/^  /gm,''):'',fields:(n.fields||[]).filter(f=>f.k||f.v).map(f=>`${f.k}: ${f.v}`),checks:(n.checks||[]).map(c=>(c.d?'[x] ':'[ ] ')+c.t),col:col&&col[3]>0?col:null}})}
+let pdfGk=false;
+const pdfWait=ms=>new Promise(r=>setTimeout(r,ms));
+async function pdfLoadBoard(id){if(board!==id)openBoard(id);const t0=Date.now();let last=-1,stable=0;
+ while(Date.now()-t0<8000){await pdfWait(120);const n=nodes.size+edges.size*1000;if(loaded&&n===last){if(++stable>=3)break}else stable=0;last=n}
+ view={x:40,y:40,k:1};applyView();renderAll();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await pdfWait(60)}
+function pdfTree(root){const out=[];const kids=b=>[...boards].filter(([,x])=>x.parent?.b===b).map(([id])=>id);const go=(b,g)=>{if(g>30||out.includes(b))return;out.push(b);for(const c of kids(b))go(c,g+1)};go(root,0);return out}
+function pdfProject(){const h=document.querySelector('header h1');return(h&&h.firstChild&&h.firstChild.textContent||'').trim()}
+async function exportPdf(scope,withFichas){if(!board)return;
+ const start=board,v0={...view},thA=document.documentElement.getAttribute('data-theme');if(P)stopPlay();if(SIM)clearSim();select(null);hidePop();clearMsel();
+ const ids=scope==='all'?pdfTree(chain(board)[0]):[board];const saved=new Map(ids.map(id=>[id,localStorage.getItem('fv-'+id)]));
+ const ov=document.createElement('div');ov.id='pdfOv';ov.innerHTML='<div><b>Preparando el PDF…</b><span id="pdfSt"></span></div>';document.body.appendChild(ov);
+ document.documentElement.setAttribute('data-theme','light');const pages=[];const proj=pdfProject();let err=null;
+ try{let no=1;for(let i=0;i<ids.length;i++){const id=ids[i];$('#pdfSt').textContent=`${i+1} de ${ids.length} · ${boards.get(id)?.name||''}`;await pdfLoadBoard(id);
+   const cap=pdfCapture();const path=chain(id).map(b=>boards.get(b)?.name||'Sin nombre').join(' › ');
+   const sub=[proj,new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(' · ');
+   if(cap.bb){pages.push(pdfDiagram(cap,path,sub,no++))}
+   if(withFichas){const items=pdfItems();if(items.length){const fp=pdfFichas(items,'Fichas · '+path,no);no+=fp.length;pages.push(...fp)}}}
+  if(!pages.length)throw new Error('No hay nada que exportar: el proceso está vacío');
+ }catch(e){err=e}
+ finally{if(thA==null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',thA);
+  if(board!==start)openBoard(start);for(const[id,v]of saved){try{if(v==null)localStorage.removeItem('fv-'+id);else localStorage.setItem('fv-'+id,v)}catch(e){}}
+  view=v0;applyView();renderAll()}
+ if(err){ov.remove();toast(String(err.message||err),null);return}
+ $('#pdfSt').textContent='Generando el archivo…';let bytes;try{bytes=await pdfBuild(pages,{title:boards.get(ids[0])?.name||'Flujo'})}catch(e){ov.remove();toast('No se pudo generar el PDF',null);return}
+ ov.remove();const fn=fname((proj?proj+' - ':'')+(boards.get(ids[0])?.name||'flujo'))+'.pdf';
+ let dl=null;try{dl=window.claude&&!window.claude.local?await window.claude.use('downloads'):null}catch(e){}
+ if(dl){try{await dl.save({filename:fn,data:bytes});toast('PDF descargado: '+fn,null)}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada':'No se pudo descargar el PDF',null)}return}
+ try{const u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);toast('PDF descargado: '+fn,null)}catch(e){toast('No se pudo descargar el PDF',null)}}
+function pdfDialog(){if(!board)return;const root=chain(board)[0];const all=pdfTree(root);const nm=b=>esc(boards.get(b)?.name||'Sin nombre');
+ xb.innerHTML=`<h3>Exportar a PDF</h3><p>Se dibuja tal como se ve en la pizarra, en vectorial, con una página por proceso.</p>
+ <div class="pdfo"><label><input type="radio" name="pdfS" value="one" checked> Solo este proceso: «${nm(board)}»</label>
+ ${all.length>1||root!==board?`<label><input type="radio" name="pdfS" value="all"> El flujo completo: «${nm(root)}»${all.length>1?` con sus ${all.length-1} proceso${all.length>2?'s':''}`:''}</label>`:''}
+ <label style="margin-top:6px"><input type="checkbox" id="pdfF" checked> Añadir las fichas de cada elemento (descripción, datos y checklist)</label>
+ <label><input type="checkbox" id="pdfG"> Incluir el Gherkin de cada paso en las fichas</label></div>
+ <div class="b"><button id="pdfC">Cancelar</button><button class="pri" id="pdfGo">Generar PDF</button></div>`;
+ xm.style.display='grid';$('#pdfC').onclick=xClose;$('#pdfGo').onclick=()=>{const sc=xb.querySelector('input[name=pdfS]:checked')?.value||'one',ff=$('#pdfF').checked;pdfGk=$('#pdfG').checked;xClose();exportPdf(sc,ff||pdfGk)};setTimeout(()=>$('#pdfGo').focus(),0)}
+$('#pdfBtn').onclick=pdfDialog;
+
+/* ---------- Gherkin ---------- */
+// Cada tarjeta y acción tiene su Gherkin: se genera solo con lo que hay en la pizarra (de dónde viene, qué hace y adónde va)
+// o lo escribe la persona a mano (n.gherkin). Modo Gherkin: al pasar el ratón por un nodo se ve el suyo.
+const GK_VERB={paso:'se realiza',decision:'se evalúa',ia:'el agente de IA ejecuta',equipo:'el equipo realiza',sistema:'el sistema ejecuta',flujo:'se lanza el flujo n8n',seguridad:'se aplica el control de seguridad',registro:'se registra',simulador:'se simula'};
+const gkQ=t=>{const s=String(t||'Sin título').replace(/\s+/g,' ').trim();return /[«»]/.test(s)?'"'+s+'"':'«'+s+'»'};
+const gkLc=s=>{s=String(s||'').replace(/\s+/g,' ').trim();return s?s[0].toLowerCase()+s.slice(1):s};
+const gkHas=n=>n&&(isCard(n)||n.kind==='accion');
+function gkPathE(e,N){const f=N.get(e.from),t=N.get(e.to);if(!f||!t||e.run==='no')return false;if(isPin(f)||isPin(t))return false;if(e.run==='si')return true;const ok=n=>gkHas(n)||isZone(n);return ok(f)&&ok(t)}
+function gkName(n){return isZone(n)?'la fase '+gkQ(n.title):gkQ(n.title)}
+// Gherkin de un nodo (sin «Característica»): uno o varios escenarios, sangrados con 2 espacios
+function gkGen(id,N,E,bname,B){const n=N.get(id);if(!gkHas(n))return'';
+ const P=[...E.values()].filter(e=>gkPathE(e,N));const ins=P.filter(e=>e.to===id&&!e.loop),outs=P.filter(e=>e.from===id);
+ const L=[];const step=(kw,t)=>L.push('    '+kw+' '+t);
+ const dado=()=>{if(!ins.length){if(n.gstep&&n.gstep.k==='Dado')return;step('Dado',`que empieza ${bname?'el proceso '+gkQ(bname):'el proceso'}`);return}
+  const fr=ins.map(e=>gkName(N.get(e.from)));const lab=ins.length===1&&ins[0].label?` y se cumple ${gkQ(ins[0].label)}`:'';
+  step('Dado',(ins.length===1?`que se ha completado ${fr[0]}`:`que se viene de ${fr.slice(0,-1).join(', ')} o de ${fr[fr.length-1]}`)+lab)};
+ const cuando=()=>{if(n.gstep&&n.gstep.t){if(n.gstep.k==='Dado')step(ins.length?'Y':'Dado',n.gstep.t);else step('Cuando',n.gstep.t);return}if(n.kind==='accion'){step('Cuando',n.trigger?gkLc(n.trigger):`se dispara ${gkQ(n.title)}`);return}
+  let v=GK_VERB[n.kind]||'se realiza';if(n.kind==='equipo'){try{const T=teamsOf(n).map(([,t])=>t.name);if(T.length)v='el equipo '+T.join(' y ')+' realiza'}catch(e){}}
+  step('Cuando',`${v} ${gkQ(n.title)}`)};
+ const sigue=(e,first)=>{const t=N.get(e.to);let s=e.loop?`se repite ${gkName(t)}${e.loop.max?` (como máximo ${e.loop.max} veces)`:''}`:`se continúa con ${gkName(t)}`;return s};
+ const ent=(extra)=>{let first=true;const kw=()=>{const k=first?'Entonces':'Y';first=false;return k};
+  if(n.kind==='accion')step(kw(),`se ejecuta la acción ${gkQ(n.title)}${n.system?' en '+n.system:''}`);
+  for(const c of (n.checks||[]))if(c.t&&c.t.trim())step(kw(),gkLc(c.t));
+  if(n.child&&B&&B.get(n.child))step(kw(),`el detalle sigue en el proceso ${gkQ(B.get(n.child).name)}`);
+  for(const e of extra)step(kw(),(e.label&&outs.length>1&&n.kind!=='decision'?`si ${gkLc(e.label)}, `:'')+sigue(e));
+  if(first)step('Entonces','termina el proceso')};
+ if(n.kind==='decision'&&outs.length){outs.forEach((e,i)=>{if(i)L.push('');L.push(`  Escenario: ${String(n.title||'Decisión').trim()} · ${e.label?String(e.label).trim():'opción '+(i+1)}`);dado();cuando();if(e.label)step('Y',`el resultado es ${gkQ(e.label)}`);
+   let first=true;const kw=()=>{const k=first?'Entonces':'Y';first=false;return k};step(kw(),sigue(e))})}
+ else{L.push(`  Escenario: ${String(n.title||'Sin título').replace(/\s+/g,' ').trim()}`);dado();cuando();ent(outs)}
+ for(const l of lmList(n)){if(l.st==='na')continue;L.push('','  @limite',`  Escenario: ${String(n.title||'Sin título').replace(/\s+/g,' ').trim()} · ${String(l.t).replace(/\s+/g,' ').trim()}`);dado();cuando();step('Y',`ocurre que ${gkLc(l.t)}`);step('Entonces',l.how&&l.how.trim()?gkLc(l.how):'está pendiente de definir cómo se resuelve')}
+ return L.join('\n')}
+function gkIndent(t){const L=String(t||'').replace(/\r/g,'').split('\n');const min=Math.min(...L.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length));return L.map(l=>l.trim()?'  '+l.slice(isFinite(min)?min:0):'').join('\n')}
+function gkOf(id,N=nodes,E=edges,bname,B=boards){const n=N.get(id);if(!gkHas(n))return'';return n.gherkin&&n.gherkin.trim()?gkIndent(n.gherkin):gkGen(id,N,E,bname??boards.get(board)?.name,B)}
+function gkOrder(N,E){const P=[...E.values()].filter(e=>gkPathE(e,N));const ids=[...N].filter(([,n])=>gkHas(n)).sort((a,b)=>a[1].x-b[1].x||a[1].y-b[1].y).map(x=>x[0]);
+ const into=new Set(P.filter(e=>!e.loop).map(e=>e.to));const out=[],seen=new Set();const q=ids.filter(i=>!into.has(i));
+ while(q.length||out.length<ids.length){if(!q.length){const r=ids.find(i=>!seen.has(i));if(!r)break;q.push(r)}const i=q.shift();if(seen.has(i))continue;seen.add(i);if(gkHas(N.get(i)))out.push(i);
+  for(const e of P.filter(e=>e.from===i).sort((a,b)=>(N.get(a.to)?.y||0)-(N.get(b.to)?.y||0)))if(!seen.has(e.to))q.push(e.to)}
+ return out.filter(i=>gkHas(N.get(i)))}
+function gkBoardText(N,E,bname,B){return gkOrder(N,E).map(id=>gkOf(id,N,E,bname,B)).filter(Boolean).join('\n\n')}
+function gkHTML(t){return esc(t).replace(/^(\s*)(Característica|Regla|Antecedentes|Esquema del escenario|Escenario|Ejemplos|Dado|Cuando|Entonces|Y|Pero)(:| )/gm,(m,s,k,c)=>`${s}<b class="gkk${/^(Dado|Cuando|Entonces|Y|Pero)$/.test(k)?'':' gkh'}">${k}</b>${c}`).replace(/«([^»\n]*)»/g,'«<span class="gkq">$1</span>»')}
+// modo Gherkin
+let gkOn=false,gkHov=null;const gkPop=document.createElement('div');gkPop.id='gkPop';gkPop.setAttribute('aria-hidden','true');$('#wrap').appendChild(gkPop);
+function gkToggle(on){gkOn=on??!gkOn;if(gkOn&&lmOn)lmToggle(false);$('#gkBtn').setAttribute('aria-pressed',gkOn);document.body.classList.toggle('gkmode',gkOn);$('#gkBar').hidden=!gkOn;gkHide();hidePop();if(gkOn)toast('Modo Gherkin: pasa el ratón por un paso para ver su Gherkin',null)}
+function gkHide(){gkPop.style.display='none';gkHov=null}
+function gkShow(id){const el=nodeEls.get(id),n=nodes.get(id);if(!el||!gkHas(n)){gkHide();return}gkHov=id;
+ gkPop.innerHTML=`<div class="gkt">${n.gherkin&&n.gherkin.trim()?'Gherkin · escrito a mano':'Gherkin · generado'}</div><pre>${gkHTML(gkOf(id))}</pre>`;
+ const r=el.getBoundingClientRect(),w=$('#wrap').getBoundingClientRect();gkPop.style.display='block';const pw=gkPop.offsetWidth,ph=gkPop.offsetHeight;
+ let x=r.right-w.left+12;if(x+pw>w.width-4)x=r.left-w.left-pw-12;if(x<4)x=Math.max(4,Math.min(w.width-pw-4,r.left-w.left));
+ let y=r.top-w.top;y=Math.max(4,Math.min(w.height-ph-70,y));gkPop.style.left=x+'px';gkPop.style.top=y+'px'}
+cv.addEventListener('pointermove',e=>{if(!gkOn||act)return;const el=e.target.closest('.node');const id=el?.dataset.id;if(id===gkHov)return;if(!id){gkHide();return}gkShow(id)});
+cv.addEventListener('pointerleave',()=>{if(gkOn)gkHide()});
+cv.addEventListener('pointerdown',()=>{if(gkOn)gkHide()},true);
+function gkPinned(id){const n=nodes.get(id);if(!gkHas(n))return false;hidePop();gkHide();const el=nodeEls.get(id);if(!el)return false;
+ pop.innerHTML=`<button class="px" data-pop="close" title="Cerrar (Esc)" aria-label="Cerrar">×</button><h4>${esc(n.title||'Sin título')}</h4><pre class="gkpre">${gkHTML(gkOf(id))}</pre><div class="pa"><button data-gk="copy">Copiar</button><button data-pop="edit">${RO?'Ver la ficha':'Editar en la ficha'}</button></div>`;pop._id=id;
+ const r=el.getBoundingClientRect(),w=$('#wrap').getBoundingClientRect();pop.style.display='block';pop.style.width='420px';const ph=pop.offsetHeight;
+ let x=r.right-w.left+12;if(x+424>w.width)x=r.left-w.left-432;if(x<4)x=4;let y=Math.max(4,Math.min(w.height-ph-70,r.top-w.top));pop.style.left=x+'px';pop.style.top=y+'px';return true}
+pop.addEventListener('click',async e=>{const b=e.target.closest('[data-gk]');if(!b)return;const id=pop._id;if(!id)return;try{await navigator.clipboard.writeText(gkOf(id).replace(/^  /gm,''));toast('Gherkin copiado',null)}catch(er){toast('No se pudo copiar: selecciónalo a mano',null)}});
+// ficha: sección Gherkin
+function gkDrawer(){const n=cur();if(!gkHas(n))return;const ta=$('#dNotes');const sec=document.createElement('section');sec.className='gks';
+ const own=!!(n.gherkin&&n.gherkin.trim());const txt=own?n.gherkin:gkGen(drawer._id,nodes,edges,boards.get(board)?.name,boards).replace(/^  /gm,'');
+ sec.innerHTML=`<h3>Gherkin <small id="dGkS">${own?'escrito a mano':'generado a partir del flujo'}</small></h3><textarea id="dGk" spellcheck="false" placeholder="Escenario: …"${RO?' disabled':''}>${esc(txt)}</textarea>
+ <div class="gkb">${RO?'':`<button id="dGkR"${own?'':' disabled'} title="Volver al Gherkin generado a partir del flujo">Regenerar</button>`}<button id="dGkC">Copiar</button></div>`;
+ const after=ta?ta.closest('section'):drawer.querySelector('section');if(after)after.after(sec);else drawer.appendChild(sec)}
+drawer.addEventListener('input',e=>{if(e.target.id!=='dGk')return;const n=cur();if(!n||RO)return;const gen=gkGen(drawer._id,nodes,edges,boards.get(board)?.name,boards).replace(/^  /gm,'');
+ if(e.target.value.trim()===gen.trim())delete n.gherkin;else n.gherkin=e.target.value;$('#dGkS').textContent=n.gherkin?'escrito a mano':'generado a partir del flujo';const r=$('#dGkR');if(r)r.disabled=!n.gherkin;saveNode(drawer._id)});
+drawer.addEventListener('click',async e=>{const t=e.target.closest('#dGkR,#dGkC');if(!t)return;const n=cur();if(!n)return;
+ if(t.id==='dGkR'){delete n.gherkin;saveNode(drawer._id,0);drawRender();toast('Gherkin regenerado',null)}
+ else{try{await navigator.clipboard.writeText($('#dGk').value);toast('Gherkin copiado',null)}catch(er){toast('No se pudo copiar: selecciónalo a mano',null)}}});
+// exportar .feature
+async function gkFeature(scope){const root=chain(board)[0];const ids=scope==='all'?pdfTree(root):[board];let out=['# language: es'];
+ const nm=b=>boards.get(b)?.name||'Sin nombre';
+ if(scope==='all'&&ids.length>1){const parts=[];for(const b of ids){const[N,E]=b===board?[nodes,edges]:[new Map(await snapOnce(`boards/${b}/nodes`)),new Map(await snapOnce(`boards/${b}/edges`))];const body=gkBoardText(N,E,nm(b),boards);if(body)parts.push([b,body])}
+  out.push(`Característica: ${nm(root)}`,'');if(parts.length===1)out.push(parts[0][1],'');else for(const[b,body]of parts)out.push(`  Regla: ${chain(b).map(nm).join(' › ')}`,'',body.replace(/^(?=.)/gm,'  '),'')}
+ else{const b=ids[0];out.push(`Característica: ${chain(b).map(nm).join(' › ')}`,'');const body=gkBoardText(nodes,edges,nm(b),boards);out.push(body||'  # Este proceso no tiene pasos todavía','')}
+ return out.join('\n').replace(/\n{3,}/g,'\n\n')}
+async function gkExport(scope){let txt;try{txt=await gkFeature(scope)}catch(e){toast('No se pudo generar el Gherkin',null);return}
+ const proj=pdfProject();const base=fname((proj?proj+' - ':'')+(boards.get(scope==='all'?chain(board)[0]:board)?.name||'flujo'));
+ let dl=null;try{dl=window.claude&&!window.claude.local?await window.claude.use('downloads'):null}catch(e){}
+ if(dl){const fn=base+'.feature.txt';try{await dl.save({filename:fn,data:txt});toast('Descargado: '+fn+' (quítale el .txt para usarlo como .feature)',null)}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada':'No se pudo descargar',null)}return}
+ const fn=base+'.feature';try{const u=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Descargado: '+fn,null)}catch(e){toast('No se pudo descargar',null)}}
+function gkExportDialog(){if(!board)return;const root=chain(board)[0];const all=pdfTree(root);const nm=b=>esc(boards.get(b)?.name||'Sin nombre');
+ xb.innerHTML=`<h3>Exportar Gherkin</h3><p>Genera un archivo <b>.feature</b> con un escenario por paso (y uno por cada rama de las decisiones). Si un paso tiene su Gherkin escrito a mano, se usa ese.</p>
+ <div class="pdfo"><label><input type="radio" name="gkS" value="one" checked> Solo este proceso: «${nm(board)}»</label>
+ ${all.length>1?`<label><input type="radio" name="gkS" value="all"> El flujo completo: «${nm(root)}» con sus ${all.length-1} proceso${all.length>2?'s':''} (una regla por proceso)</label>`:''}</div>
+ <div class="b"><button id="gkC">Cancelar</button><button id="gkCopy">Copiar al portapapeles</button><button class="pri" id="gkGo">Descargar .feature</button></div>`;
+ xm.style.display='grid';const sc=()=>xb.querySelector('input[name=gkS]:checked')?.value||'one';$('#gkC').onclick=xClose;
+ $('#gkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(await gkFeature(sc()));toast('Gherkin copiado',null);xClose()}catch(e){toast('No se pudo copiar',null)}};
+ $('#gkGo').onclick=()=>{const s=sc();xClose();gkExport(s)};setTimeout(()=>$('#gkGo').focus(),0)}
+// importar .feature → un flujo nuevo por característica (o por regla)
+function gkParse(txt){const L=String(txt).replace(/\r/g,'').split('\n');const F={name:'',desc:[],groups:[]};let G=null,S=null,bg=null,last='Dado',inDoc=false,mode='';
+ const newG=name=>{G={name,bg:[],sc:[]};F.groups.push(G)};
+ const KW={dado:'Dado',dada:'Dado',dados:'Dado',dadas:'Dado',given:'Dado',cuando:'Cuando',when:'Cuando',entonces:'Entonces',then:'Entonces',y:'Y',e:'Y',and:'Y',pero:'Pero',but:'Pero','*':'Y'};
+ for(const raw of L){const l=raw.trim();if(/^("""|```)/.test(l)){inDoc=!inDoc;continue}if(inDoc){if(S)S.doc=(S.doc||'')+raw+'\n';continue}
+  if(!l||l.startsWith('#')||l.startsWith('@'))continue;let m;
+  if(m=l.match(/^(Característica|Caracteristica|Funcionalidad|Feature|Necesidad del negocio|Requisito|Business Need|Ability)\s*:\s*(.*)$/i)){F.name=m[2].trim();mode='f';continue}
+  if(m=l.match(/^(Regla|Rule)\s*:\s*(.*)$/i)){newG(m[2].trim());S=null;mode='r';continue}
+  if(m=l.match(/^(Antecedentes|Contexto|Background)\s*:\s*(.*)$/i)){if(!G)newG('');bg=G.bg;S={steps:G.bg,bgx:true};mode='b';continue}
+  if(m=l.match(/^(Esquema del escenario|Plantilla del escenario|Escenario|Ejemplo|Scenario Outline|Scenario Template|Scenario|Example)\s*:\s*(.*)$/i)){if(!G)newG('');S={name:m[2].trim()||'Escenario',steps:[],lines:[raw.replace(/^\s+/,'')],ex:[]};G.sc.push(S);mode='s';continue}
+  if(m=l.match(/^(Ejemplos|Escenarios|Examples|Scenarios)\s*:/i)){mode='x';if(S&&S.lines)S.lines.push('  '+l);continue}
+  if(l.startsWith('|')){if(S&&S.ex){S.ex.push(l);S.lines.push('    '+l)}continue}
+  if(m=l.match(/^(Dadas|Dados|Dado|Dada|Cuando|Entonces|Pero|Given|When|Then|And|But|Y|E|\*)\s+(.*)$/i)){if(!S){continue}let k=KW[m[1].toLowerCase()]||'Y';if(k==='Y'||k==='Pero')k=last==='Entonces'?'Entonces':last;else last=k;
+   S.steps.push({k,kw:m[1],t:m[2].trim()});if(S.lines)S.lines.push('  '+m[1]+' '+m[2].trim());continue}
+  if(mode==='f')F.desc.push(l);else if(S&&S.lines&&mode==='s')S.desc=(S.desc?S.desc+'\n':'')+l}
+ if(!F.groups.length)throw new Error('No he encontrado ningún escenario');return F}
+async function gkImport(txt){if(RO||!DB)return;let F;try{F=gkParse(txt)}catch(e){toast(e.message||'No es un Gherkin válido',null);return}
+ const groups=F.groups.filter(g=>g.sc.some(s=>s.steps.length));if(!groups.length){toast('Los escenarios no tienen pasos (Dado, Cuando, Entonces…)',null);return}
+ let firstB=null,nC=0;
+ for(const g of groups){const bid=uid();const bname=[F.name||'Gherkin importado',g.name].filter(Boolean).join(' · ');await DB.doc('boards/'+bid).set({name:bname,at0:Date.now()});boards.set(bid,{name:bname,at0:Date.now()});if(!firstB)firstB=bid;
+  // árbol de pasos: Dado/Cuando son tarjetas; Entonces/Pero se guardan como checklist de la tarjeta anterior
+  const T={kids:[],key:'',depth:-1};const all=[];
+  for(const s of g.sc){if(!s.steps.length)continue;const steps=[...g.bg,...s.steps];let cur=T,first=true;
+   for(const st of steps){if(st.k==='Entonces'){if(cur===T){const c={key:'Dado|(inicio)',t:'Inicio',k:'Dado',kids:[],checks:[],sc:new Set(),depth:0,par:T};T.kids.push(c);all.push(c);cur=c}if(!cur.checks.includes(st.t))cur.checks.push(st.t);cur.sc.add(s);continue}
+    const key=st.k+'|'+st.t.toLowerCase();let c=cur.kids.find(x=>x.key===key);if(!c){c={key,t:st.t,k:st.k,kids:[],checks:[],sc:new Set(),depth:cur.depth+1,par:cur,lab:first?null:s.name};cur.kids.push(c);all.push(c)}c.sc.add(s);cur=c;first=false}
+   cur.leafOf=(cur.leafOf||[]).concat([s])}
+  // posiciones: columnas por profundidad; las hojas se reparten en vertical
+  let yy=0;const place=c=>{if(!c.kids.length){c.y=yy;yy+=230}for(const k of c.kids)place(k);if(c.kids.length)c.y=c.kids.reduce((a,k)=>a+k.y,0)/c.kids.length};
+  for(const c of T.kids)place(c);
+  const W2=[];const E2=[];
+  for(const c of all){c.id=uid();const n={kind:'paso',gstep:{k:c.k==='Cuando'?'Cuando':'Dado',t:c.t},title:c.t,x:Math.round(120+c.depth*310),y:Math.round(140+c.y),owner:'',tags:[c.k==='Cuando'?'cuando':'dado'],checks:c.checks.map(t=>({t,d:false})),notes:'',status:'pend',fields:[]};
+   if(c.leafOf&&c.leafOf.length===1&&c.sc.size===1){const s=c.leafOf[0];n.gherkin=s.lines.join('\n')+'\n';if(s.desc)n.notes=s.desc;if(s.ex&&s.ex.length)n.notes=(n.notes?n.notes+'\n\n':'')+'Ejemplos:\n'+s.ex.join('\n')}
+   W2.push([c.id,n])}
+  for(const c of all)for(const k of c.kids){const lab=c.kids.length>1?[...k.sc].map(s=>s.name).join(' / '):'';E2.push([uid(),{from:c.id,to:k.id,label:lab.length>60?lab.slice(0,57)+'…':lab}])}
+  if(F.desc.length)W2.push([uid(),{kind:'nota',title:F.name||'Descripción',notes:F.desc.join('\n'),x:120,y:-60-F.desc.length*18,color:'yel',owner:'',tags:[],checks:[]}]);
+  const put=async(L,colN)=>{for(let i=0;i<L.length;i+=40)await Promise.all(L.slice(i,i+40).map(([id,d])=>DB.doc(`boards/${bid}/${colN}/${id}`).set(d)))};
+  try{await put(W2,'nodes');await put(E2,'edges')}catch(e){fail(e)}nC+=g.sc.length}
+ renderBoards();openBoard(firstB);toast(`Importado: ${nC} escenario${nC===1?'':'s'} en ${groups.length} flujo${groups.length===1?'':'s'} nuevo${groups.length===1?'':'s'}`,null)}
+function gkImportDialog(){if(RO){toast('Solo lectura: no puedes importar',null);return}const inp=document.createElement('input');inp.type='file';inp.accept='.feature,.txt,.md,text/plain';
+ inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;if(f.size>2e6){toast('El archivo es demasiado grande',null);return}f.text().then(t=>gkImportAsk(t,f.name))};inp.click()}
+function gkImportAsk(txt,name){let F;try{F=gkParse(txt)}catch(e){toast(e.message||'No es un Gherkin válido',null);return}const ns=F.groups.reduce((a,g)=>a+g.sc.length,0);
+ xb.innerHTML=`<h3>Importar Gherkin</h3><p>«${esc(name)}»: ${esc(F.name||'sin nombre')} · ${ns} escenario${ns===1?'':'s'}${F.groups.length>1?` en ${F.groups.length} reglas`:''}.</p>
+ <p>Se crea ${F.groups.length>1?'un flujo nuevo por regla':'un flujo nuevo'} en este proyecto. Los pasos <b>Dado</b> y <b>Cuando</b> se convierten en tarjetas, los <b>Entonces</b> en su checklist, y los pasos comunes de varios escenarios se comparten. La última tarjeta de cada escenario guarda su Gherkin original.</p>
+ <div class="b"><button id="gkIC">Cancelar</button><button class="pri" id="gkIGo">Importar</button></div>`;xm.style.display='grid';$('#gkIC').onclick=xClose;$('#gkIGo').onclick=()=>{xClose();gkImport(txt)};setTimeout(()=>$('#gkIGo').focus(),0)}
+$('#gkBtn').onclick=()=>gkToggle();
+$('#gkExpBtn').onclick=()=>gkExportDialog();$('#gkImpBtn').onclick=()=>gkImportDialog();
+{const ib=$('#ioBtn'),im=$('#ioMenu');const close=()=>{im.hidden=true;ib.setAttribute('aria-expanded','false')};
+ ib.onclick=e=>{e.stopPropagation();const o=im.hidden;im.hidden=!o;ib.setAttribute('aria-expanded',String(o));if(o)im.querySelector('button')?.focus()};
+ im.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0)});
+ document.addEventListener('pointerdown',e=>{if(!im.hidden&&!e.target.closest('#ioWrap'))close()});
+ im.addEventListener('keydown',e=>{const B=[...im.querySelectorAll('button')];const i=B.indexOf(document.activeElement);if(e.key==='Escape'){close();ib.focus()}else if(e.key==='ArrowDown'){e.preventDefault();B[(i+1)%B.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();B[(i-1+B.length)%B.length].focus()}})}
+$('#gkBar').addEventListener('click',e=>{const b=e.target.closest('[data-gkb]');if(!b)return;const a=b.dataset.gkb;if(a==='exp')gkExportDialog();else if(a==='imp')gkImportDialog();else if(a==='off')gkToggle(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gkOn&&gkPop.style.display==='block')gkHide()});
+
+/* ---------- casos límite ---------- */
+// n.limits = [{t:'qué puede pasar', st:'pend'|'ok'|'na', how:'cómo se resuelve'}]. Solo en tarjetas y acciones.
+// Modo «Casos límite»: las tarjetas con casos se destacan con un borde en movimiento y, al pasar el ratón, se ven sus casos.
+const LM_ST={pend:'Pendiente',ok:'Cubierto',na:'No aplica'};
+const LM_SUG={sistema:['El sistema no responde o tarda demasiado (timeout)','La API devuelve un error','Faltan datos o llegan incompletos','Se ejecuta dos veces con los mismos datos'],
+ ia:['La confianza de la respuesta es baja','No encuentra información relevante','La respuesta es incorrecta o inventada','El modelo no está disponible'],
+ decision:['El valor está justo en el umbral','No encaja en ninguna rama','Faltan los datos para decidir'],
+ accion:['El evento llega duplicado','Los eventos llegan desordenados','El disparador no salta'],
+ flujo:['El flujo falla a mitad','Se lanza dos veces a la vez'],
+ equipo:['Nadie responde a tiempo','No hay nadie disponible','Lo rechaza o lo devuelve'],
+ seguridad:['No tiene permisos','Aparecen datos sensibles o personales'],
+ registro:['No se puede escribir el registro'],
+ paso:['Faltan datos para hacerlo','Se hace dos veces'],simulador:[]};
+function lmHas(n){return !!n&&(isCard(n)||n.kind==='accion')}
+function lmList(n){return lmHas(n)&&Array.isArray(n.limits)?n.limits.filter(l=>l&&String(l.t||'').trim()):[]}
+function lmSug(id,n){const L=[...(LM_SUG[n.kind]||LM_SUG.paso)];if(n.loop||[...edges.values()].some(e=>e.from===id&&e.loop))L.push('Se alcanza el máximo de vueltas');const have=new Set(lmList(n).map(l=>l.t.trim().toLowerCase()));return L.filter(t=>!have.has(t.toLowerCase()))}
+function lmHTML(id,n){const L=lmList(n);const p=L.filter(l=>(l.st||'pend')==='pend').length;
+ return `<div class="lmt">Casos límite · ${L.length}${p?` · <b>${p} pendiente${p>1?'s':''}</b>`:' · todos revisados'}</div><ul class="lmul">${L.map(l=>{const st=l.st||'pend';return `<li class="st-${st}"><span class="lmb">${LM_ST[st]}</span><div><div class="lmtx">${linkify(l.t,id)}</div>${l.how?`<div class="lmhow">→ ${linkify(l.how,id)}</div>`:st==='pend'?'<div class="lmhow lmno">Sin resolver todavía</div>':''}</div></li>`}).join('')}</ul>`}
+let lmOn=false,lmHov=null;const lmPop=document.createElement('div');lmPop.id='lmPop';$('#wrap').appendChild(lmPop);
+function lmCount(){let c=0,p=0;for(const[,n]of nodes){const L=lmList(n);if(L.length){c++;p+=L.filter(l=>(l.st||'pend')==='pend').length}}return[c,p]}
+function lmBarUpd(){if(!lmOn)return;const[c,p]=lmCount();$('#lmInfo').textContent=c?`${c} tarjeta${c>1?'s':''} con casos límite${p?` · ${p} pendiente${p>1?'s':''}`:' · todos revisados'} · pasa el ratón para verlos`:'Ninguna tarjeta de este proceso tiene casos límite: añádelos en su ficha'}
+function lmToggle(on){lmOn=on??!lmOn;if(lmOn&&gkOn)gkToggle(false);$('#lmBtn').setAttribute('aria-pressed',lmOn);document.body.classList.toggle('lmode',lmOn);$('#lmBar').hidden=!lmOn;lmHide();hidePop();lmBarUpd()}
+function lmHide(){lmPop.style.display='none';lmHov=null}
+function lmPlace(box,el){const r=el.getBoundingClientRect(),w=$('#wrap').getBoundingClientRect();box.style.display='block';const pw=box.offsetWidth,ph=box.offsetHeight;
+ let x=r.right-w.left+12;if(x+pw>w.width-4)x=r.left-w.left-pw-12;if(x<4)x=Math.max(4,Math.min(w.width-pw-4,r.left-w.left));
+ let y=Math.max(4,Math.min(w.height-ph-70,r.top-w.top));box.style.left=x+'px';box.style.top=y+'px'}
+function lmShow(id){const el=nodeEls.get(id),n=nodes.get(id);if(!el||!lmList(n).length){lmHide();return}lmHov=id;lmPop.innerHTML=lmHTML(id,n);lmPlace(lmPop,el)}
+cv.addEventListener('pointermove',e=>{if(!lmOn||act)return;const id=e.target.closest('.node')?.dataset.id;if(id===lmHov)return;if(!id){lmHide();return}lmShow(id)});
+cv.addEventListener('pointerleave',()=>{if(lmOn)lmHide()});
+cv.addEventListener('pointerdown',()=>{if(lmOn)lmHide()},true);
+function lmPinned(id){const n=nodes.get(id);const el=nodeEls.get(id);if(!el||!lmHas(n))return false;hidePop();lmHide();
+ const L=lmList(n);pop.innerHTML=`<button class="px" data-pop="close" title="Cerrar (Esc)" aria-label="Cerrar">×</button><h4>${esc(n.title||'Sin título')}</h4>${L.length?lmHTML(id,n):'<p class="pd">Esta tarjeta no tiene casos límite.</p>'}<div class="pa"><button data-pop="edit">${RO?'Ver la ficha':L.length?'Editar en la ficha':'Añadir en la ficha'}</button></div>`;pop._id=id;pop.style.width='400px';lmPlace(pop,el);return true}
+// ficha: sección «Casos límite»
+function lmDrawer(){const n=cur();if(!lmHas(n))return;const id=drawer._id;const L=Array.isArray(n.limits)?n.limits:[];const p=lmList(n).filter(l=>(l.st||'pend')==='pend').length;const dis=RO?' disabled':'';
+ const sec=document.createElement('section');sec.className='lms';sec.id='dLm';
+ sec.innerHTML=`<h3>Casos límite <small>${L.length?`${L.length}${p?` · ${p} pendiente${p>1?'s':''}`:''}`:'qué puede salir mal o fuera de lo normal'}</small></h3>
+ <div id="lmList">${L.map((l,i)=>`<div class="lmi st-${l.st||'pend'}"><div class="lmr"><input data-lmt="${i}" value="${esc(l.t||'')}" placeholder="Qué puede pasar"${dis}><select data-lms="${i}" aria-label="Estado"${dis}>${Object.entries(LM_ST).map(([k,v])=>`<option value="${k}"${(l.st||'pend')===k?' selected':''}>${v}</option>`).join('')}</select>${RO?'':`<button data-lmx="${i}" title="Quitar" aria-label="Quitar este caso">×</button>`}</div>
+  <input data-lmh="${i}" value="${esc(l.how||'')}" placeholder="Cómo se resuelve (puedes citar un paso: L90 o [[nombre]])"${dis}></div>`).join('')}</div>
+ ${RO?'':`<input id="lmNew" placeholder="Nuevo caso límite y pulsar Intro">${(()=>{const S=lmSug(id,n);return S.length?`<div class="lmsug"><span>Sugerencias:</span>${S.map(t=>`<button data-lmsug="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:''})()}`}`;
+ const g=$('#dGk')?.closest('section');if(g)g.before(sec);else{const ta=$('#dNotes');const a=ta?ta.closest('section'):null;if(a)a.after(sec);else drawer.appendChild(sec)}}
+function lmSave(){saveNode(drawer._id);const id=drawer._id;renderNode(id);lmBarUpd()}
+drawer.addEventListener('input',e=>{const t=e.target,ds=t.dataset;if(ds.lmt==null&&ds.lmh==null)return;const n=cur();if(!n||RO||!Array.isArray(n.limits))return;
+ const i=+(ds.lmt??ds.lmh);if(!n.limits[i])return;if(ds.lmt!=null)n.limits[i].t=t.value;else n.limits[i].how=t.value;lmSave()});
+drawer.addEventListener('change',e=>{const t=e.target;if(t.dataset.lms==null)return;const n=cur();if(!n||RO)return;const i=+t.dataset.lms;if(!n.limits?.[i])return;n.limits[i].st=t.value;saveNode(drawer._id,0);renderNode(drawer._id);lmBarUpd();drawRender()});
+drawer.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.id!=='lmNew')return;e.preventDefault();const n=cur();const v=e.target.value.trim();if(!n||RO||!v)return;n.limits=[...(n.limits||[]),{t:v,st:'pend',how:''}];saveNode(drawer._id,0);renderNode(drawer._id);lmBarUpd();drawRender();$('#lmNew')?.focus()});
+drawer.addEventListener('click',e=>{const b=e.target.closest('[data-lmx],[data-lmsug]');if(!b)return;const n=cur();if(!n||RO)return;
+ if(b.dataset.lmx!=null){n.limits.splice(+b.dataset.lmx,1);if(!n.limits.length)delete n.limits}else{n.limits=[...(n.limits||[]),{t:b.dataset.lmsug,st:'pend',how:''}]}
+ saveNode(drawer._id,0);renderNode(drawer._id);lmBarUpd();drawRender()});
+$('#lmBtn').onclick=()=>lmToggle();
+$('#lmBar').addEventListener('click',e=>{if(e.target.closest('[data-lmb=off]'))lmToggle(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lmOn&&lmPop.style.display==='block')lmHide()});
 
 /* ---------- apariencia: ventana de ajustes ---------- */
 let apCur=null;const AP_LBL=[['mag','Principal','Botones, enlaces y selección'],['ora','Secundario','Detalles y degradados'],['yel','Acento','Puntos, avisos y barra de progreso'],['b1','Cabecera','Fondo de la barra superior']];

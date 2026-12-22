@@ -194,7 +194,9 @@ def build(spec, store, bundle_mode):
     for it in items:
         if it['kind'] == 'pin': it['pin'] = PIN_ALIAS.get(norm(it.get('pin', 'usuario')), 'usuario')
     pins_free = [it for it in items if it['kind'] == 'pin' and not it.get('attach')]
-    main = [it for it in items if not it.get('attach') and it['kind'] != 'pin']
+    # las notas sueltas marcadas con "top": true van encima del flujo (resumen, supuestos…) y no cuentan para las columnas
+    notes_top = [it for it in items if it['kind'] == 'nota' and it.get('top') and not it.get('attach')]
+    main = [it for it in items if not it.get('attach') and it['kind'] != 'pin' and it not in notes_top]
     att = [it for it in items if it.get('attach') and it['kind'] != 'pin']
     pins_att = [it for it in items if it.get('attach') and it['kind'] == 'pin']
 
@@ -255,6 +257,9 @@ def build(spec, store, bundle_mode):
         edges_spec.append({'from': it['ref'], 'to': p, 'fs': 'b', 'ts': 't'})
     for k, it in enumerate(pins_free):
         pos[it['ref']] = (ox + k * 110, oy - 170)
+    top_y = min([y for (x, y) in pos.values()] or [oy])
+    for k, it in enumerate(notes_top):
+        pos[it['ref']] = (ox + k * 300, top_y - (420 if spec.get('zones') else 320))
     if spec.get('offset'):
         dx, dy = spec['offset'].get('x', 0), spec['offset'].get('y', 0); pos = {k: (x + dx, y + dy) for k, (x, y) in pos.items()}
 
@@ -265,6 +270,11 @@ def build(spec, store, bundle_mode):
         if it.get('people'): d['people'] = [people_by[norm(n)] for n in it['people'] if norm(n) in people_by]
         if it.get('terms'): d['terms'] = [gl_by[norm(n)] for n in it['terms'] if norm(n) in gl_by]
         if it.get('dur'): d['dur'] = str(it['dur'])
+        if it.get('gherkin') and (kind in CARD_KINDS or kind == 'accion'): d['gherkin'] = str(it['gherkin']).strip() + '\n'
+        if it.get('limits') and (kind in CARD_KINDS or kind == 'accion'):
+            d['limits'] = [{'t': l, 'st': 'pend', 'how': ''} if isinstance(l, str) else
+                           {'t': str(l.get('t', '')), 'st': l.get('st', 'pend') if l.get('st') in ('pend', 'ok', 'na') else 'pend', 'how': str(l.get('how', ''))}
+                           for l in it['limits'] if (l if isinstance(l, str) else l.get('t'))]
         if kind == 'pin':
             d['pin'] = it['pin']; d['ptype'] = it.get('ptype') if it.get('ptype') in PTYPES else ('equipo' if it.get('team') else 'usuario')
             if it.get('person') and norm(it['person']) in people_by: d['ref'] = {'t': 'p', 'id': people_by[norm(it['person'])]}

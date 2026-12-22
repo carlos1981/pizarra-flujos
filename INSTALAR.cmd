@@ -21,6 +21,14 @@ echo.
 echo   Listo. Tienes "Pizarra de flujos" en el escritorio y en el menu Inicio.
 echo   Para anclarla a la barra de tareas: abrela, clic derecho en su icono y "Anclar a la barra de tareas".
 echo.
+where claude >nul 2>nul
+if errorlevel 1 goto abrir
+echo.
+choice /c SN /m "  Tienes Claude Code. Instalar tambien el plugin con las skills (pizarra-flujos y disenar-en-pizarra)"
+if errorlevel 2 goto abrir
+call claude plugin marketplace add "%APP%."
+call claude plugin install pizarra-flujos@pizarra-flujos
+:abrir
 echo   Abriendo la pizarra...
 start "" wscript.exe "%APP%iniciar-pizarra.vbs"
 timeout /t 4 >nul

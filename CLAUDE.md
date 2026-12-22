@@ -1,5 +1,7 @@
 # CLAUDE.md · Pizarra de flujos
 
+> Los porqués de las decisiones de arquitectura están en `docs/adr/`. Este documento explica el cómo.
+
 Guía para Claude (y para personas) que vayan a modificar esta herramienta. Responde siempre en español.
 
 ## Qué es
@@ -214,3 +216,69 @@ Claude puede copiar los datos en los dos sentidos:
 - **Flujo:** una pizarra raíz, sin `parent`. Se crea con «Nuevo flujo» y es lo que se exporta con «Exportar flujo».
 - **Proceso:** una pizarra hija de una tarjeta (`parent:{b,n}`). Se crea con «Crear su proceso» desde el botón derecho.
 - En el código y en los datos todo sigue llamándose `boards`, `board`, `child`…: no renombrar, para no romper los datos guardados.
+
+## Exportar a PDF (3.8)
+
+- Sección «exportar a PDF» de `index.html`. No usa librerías.
+- `pdfCapture()` recorre `#world` y saca, en coordenadas del mundo:
+  - Las cajas (fondo, bordes y radios, con `getComputedStyle`).
+  - Los textos, línea a línea con `Range.getClientRects`.
+  - Las flechas de `#eg path.e`, que son curvas `M…C…`.
+  - Respeta `overflow` como recorte y la opacidad acumulada.
+  - Ignora `.port`, `.zr`, `.eh`, `.hit`, `#ehs`, `#zov` y `#simL`, y los `svg` que no sean las flechas.
+- `pdfDiagram()` usa una escala de 0,75 pt/px. La página crece con el diagrama: mínimo A3 y máximo 14000 pt.
+- `pdfFichas()` genera las páginas A4 de fichas a partir de `pdfItems()`.
+- `pdfBuild()` escribe un PDF 1.4:
+  - Fuentes Helvetica estándar con WinAnsi; `pdfEnc` convierte a cp1252.
+  - Transparencias con ExtGState `/A0…/A20`.
+  - `FlateDecode` con `CompressionStream` si el navegador lo tiene.
+  - `Tz` ajusta cada línea al ancho que tiene en pantalla.
+- `exportPdf(scope, fichas)`:
+  - Pone el tema claro y vista 1:1 mientras captura.
+  - Abre cada proceso con `pdfLoadBoard` y luego vuelve al de partida.
+  - Restaura las vistas guardadas (`fv-<id>`).
+- Descarga: en el artefacto, con la capacidad `downloads` (`data` es un `Uint8Array`); en local, con un Blob.
+
+## Gherkin (3.9)
+
+- Sección «Gherkin» de `index.html`.
+- **Generación:**
+  - `gkGen(id, N, E, nombreProceso, boards)` genera los escenarios de un nodo a partir de las flechas de camino (`gkPathE`).
+  - `gkOf()` devuelve `n.gherkin` si existe y, si no, lo generado.
+  - `gkBoardText()` recorre el proceso en orden de flujo (`gkOrder`).
+- **Pasos importados:** llevan `n.gstep = {k: 'Dado'|'Cuando', t}` y conservan su frase.
+- **Modo Gherkin:**
+  - `gkOn` / `gkToggle()`; al pasar el ratón se muestra `#gkPop` (no admite clics).
+  - Un clic llama a `gkPinned()`, que usa `#pop` con «Copiar» y «Editar».
+  - `#gkBar` es la barra inferior con «Exportar .feature» e «Importar .feature».
+- **Ficha:** `gkDrawer()` inserta `section.gks` con `#dGk`, `#dGkR` y `#dGkC`. Si el texto coincide con el generado, `n.gherkin` se borra.
+- **Exportar:** `gkFeature(scope)` usa `# language: es`. Con varios procesos, pone una `Regla` por cada uno.
+- **Importar:**
+  - `gkParse()` es un parser tolerante (es/en): Antecedentes, Regla, Esquema, Ejemplos y docstrings.
+  - `gkImport()` monta un árbol de prefijos de pasos y escribe directamente en `DB`: un board raíz por característica o regla.
+- **PDF:** `pdfGk` añade el Gherkin a `pdfItems` y `pdfFichas` lo pinta con las palabras clave en color.
+
+## Casos límite (3.10)
+
+- **Datos:** `n.limits = [{t, st: 'pend'|'ok'|'na', how}]`, solo en tarjetas y acciones (`lmHas`). `lmList(n)` devuelve los casos con texto.
+- **Pintado:** `renderNode` añade las clases `haslim` y `limpend`.
+- **Borde en movimiento:** lo dibuja `body.lmode .node.haslim::before`, un `conic-gradient` animado con `@property --lmA`. Respeta `prefers-reduced-motion`.
+- **Modo:** `lmOn` / `lmToggle()`, que excluye el modo Gherkin. Al pasar el ratón se muestra `#lmPop`; al hacer clic, `lmPinned()` usa `#pop`. La barra es `#lmBar` / `lmBarUpd()`, que se llama desde `renderAll`.
+- **Ficha:** `lmDrawer()` inserta `section.lms`, justo antes de la sección Gherkin, con:
+  - `data-lmt`, `data-lmh` y `data-lms` para editar cada caso, y `data-lmx` para quitarlo.
+  - `#lmNew` para añadir uno nuevo.
+  - `data-lmsug`, que crea un caso a partir de una sugerencia de `LM_SUG`.
+- **Gherkin:** `gkGen` añade escenarios `@limite`, excepto los marcados como «No aplica».
+- **PDF:** `pdfItems.lims`.
+- **Cabecera:** `#ioWrap` / `#ioMenu` es el menú «Archivo», que contiene `#exp`, `#imp`, `#pdfBtn`, `#gkExpBtn` y `#gkImpBtn`. `.hseg` agrupa `#gkBtn` y `#lmBtn`.
+
+## Plugin, skills y distribución
+
+- **El repositorio es un marketplace de Claude Code.**
+  - `.claude-plugin/marketplace.json` contiene un único plugin, `plugins/pizarra-flujos`.
+  - Sus skills están en `plugins/pizarra-flujos/skills/`: `pizarra-flujos` y `disenar-en-pizarra`.
+- **La skill `pizarra-flujos` lleva la app entera en `assets/app/`.** Por eso puede instalarla con `scripts/instalar_app.py`, o publicar `assets/app/index.html` como pizarra compartida, sin el repositorio.
+- **Fuente única.** La app y `herramientas/pizarra_build.py` se editan en la raíz. `herramientas/empaquetar.py` los copia dentro de la skill, pone la versión de `package.json` en `plugin.json` y `marketplace.json`, y genera `dist/*.skill`.
+  - Ejecútalo antes de cada commit.
+  - Después, comprueba el plugin con `claude plugin validate .`.
+- **Finales de línea:** `INSTALAR.cmd` y los `.vbs` llevan CRLF (`.gitattributes`). Si se guardan solo con LF, `cmd` puede no encontrar las etiquetas `goto`.

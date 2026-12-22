@@ -14,20 +14,47 @@ Funciona en local con **Node.js 18 o superior y sin dependencias**. Los datos se
 
 ## Instalación
 
-### Windows
+Hay tres formas, de la más cómoda a la más manual.
 
-1. Copia esta carpeta (`pizarra-flujos`) dentro de la carpeta donde quieras guardar tus proyectos, por ejemplo `Documentos\Flujos\pizarra-flujos`.
-2. Haz doble clic en `INSTALAR.cmd`. Si no tienes Node.js, te ofrece instalarlo con winget. Crea el acceso directo «Pizarra de flujos» en el escritorio y en el menú Inicio.
-
-### Cualquier sistema
+### 1. Con Claude Code (recomendado): plugin con las skills
 
 ```bash
-node server.js            # abre la pantalla de inicio con los proyectos de la carpeta superior
+claude plugin marketplace add carlos1981/pizarra-flujos
+claude plugin install pizarra-flujos@pizarra-flujos
+```
+
+O, dentro de una sesión de Claude Code:
+
+```
+/plugin install pizarra-flujos --marketplace carlos1981/pizarra-flujos
+```
+
+El plugin instala dos skills:
+
+- **pizarra-flujos:** instala la app y dibuja en ella. Trae la app dentro, así que basta con pedir «instálame la pizarra de flujos en ~/Flujos» y la deja lista, con su primer proyecto, sin clonar nada.
+- **disenar-en-pizarra:** describes en texto lo que quieres hacer y lo diseña en la pizarra con OpenSpec, Gherkin y casos límite.
+
+### 2. En Claude (web o escritorio)
+
+Si tu organización lo permite, puedes añadir este repositorio como marketplace en **Plugins › Añadir › Add marketplace**. Si no, sube las skills de la carpeta `dist/` (`pizarra-flujos.skill` y `disenar-en-pizarra.skill`) en **Plugins › Añadir › Subir**.
+
+Desde el chat, Claude puede:
+- Instalar la app en tu ordenador, si lo tienes conectado.
+- Crearte una pizarra compartida nueva como artefacto, si no lo tienes conectado.
+
+### 3. A mano
+
+1. Clona o descarga el repositorio dentro de la carpeta donde quieras guardar tus proyectos, por ejemplo `Documentos\Flujos\pizarra-flujos`.
+2. **Windows:** doble clic en `INSTALAR.cmd`. Si falta Node.js, ofrece instalarlo; crea el acceso directo «Pizarra de flujos»; y, si tienes Claude Code, ofrece instalar también el plugin.
+3. **Cualquier sistema:**
+
+```bash
+node server.js            # pantalla de inicio con los proyectos de la carpeta superior
 node server.js --root ~/Flujos --port 4747
 node server.js "/ruta/a/mi/proyecto"   # abre directamente ese proyecto
 ```
 
-Por defecto los proyectos se buscan en la carpeta que contiene a `pizarra-flujos`. Las carpetas que añadas desde la pantalla de inicio («Añadir carpeta existente») quedan guardadas en `proyectos.json`.
+Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **Python 3.8+**, solo con la biblioteca estándar.
 
 ## Qué puedes hacer
 
@@ -48,7 +75,15 @@ Por defecto los proyectos se buscan en la carpeta que contiene a `pizarra-flujos
   - Deshacer y rehacer (Ctrl+Z, Ctrl+Y) y selección múltiple.
   - Menú contextual con el botón derecho.
   - Se pueden arrastrar elementos desde la barra al lienzo.
-- **Exportar e importar flujos** en `.json`, para llevarlos a otra instalación o a una pizarra compartida.
+- **Menú «Archivo»:** exportar e importar flujos en `.json`, para llevarlos a otra instalación o a una pizarra compartida.
+- **Exportar a PDF** (botón «PDF»): el proceso abierto o el flujo completo con sus procesos, en vectorial y con las fichas de cada elemento si se quieren.
+- **Gherkin:**
+  - El modo Gherkin muestra al pasar el ratón el escenario de cada paso, generado a partir del flujo. Se puede editar a mano en la ficha.
+  - Se puede exportar un `.feature` del proceso o del flujo completo.
+  - Al importar un `.feature`, se dibuja como un flujo nuevo.
+- **Casos límite:**
+  - En cada tarjeta, qué puede salir mal y cómo se resuelve, con su estado y sugerencias según el tipo de paso.
+  - El botón «Casos límite» destaca con un borde en movimiento las tarjetas que los tienen y los muestra al pasar el ratón.
 - **Apariencia:** paletas, colores y logo desde el botón de paleta (ver abajo).
 
 ### Ratón
@@ -82,20 +117,27 @@ Para fijar una apariencia por defecto en una instalación:
 
 ```
 pizarra-flujos/
-├── server.js               servidor local (API de datos + páginas)
+├── .claude-plugin/marketplace.json     este repo es un marketplace de Claude Code
+├── plugins/pizarra-flujos/              el plugin
+│   ├── .claude-plugin/plugin.json
+│   └── skills/
+│       ├── pizarra-flujos/              instalar la app y dibujar (trae la app en assets/app)
+│       └── disenar-en-pizarra/          diseñar desde una descripción (OpenSpec + Gherkin + casos límite)
+├── dist/*.skill                         las skills empaquetadas para subirlas a Claude
+├── server.js                            servidor local (API de datos y páginas)
 ├── app/
-│   ├── index.html          la pizarra (un solo archivo: HTML, CSS y JS)
-│   ├── inicio.html         pantalla de inicio con los proyectos
-│   ├── local-shim.js       adapta la pizarra al servidor local
+│   ├── index.html                       la pizarra (un solo archivo: HTML, CSS y JS)
+│   ├── inicio.html                      pantalla de inicio con los proyectos
+│   ├── local-shim.js                    adapta la pizarra al servidor local
 │   └── favicon.svg
 ├── herramientas/
-│   ├── pizarra_build.py    crea elementos a partir de una especificación JSON
+│   ├── pizarra_build.py                 crea elementos a partir de una especificación JSON
+│   ├── empaquetar.py                    sincroniza la app y las skills y genera dist/
 │   └── importar.js
-├── skill/pizarra-flujos/   skill para que Claude dibuje los flujos en la pizarra
-├── pizarra-flujos.skill    la misma skill empaquetada, lista para añadir a Claude
-├── plantilla-proyecto/     lanzador para abrir un proyecto concreto
+├── plantilla-proyecto/                  lanzador para abrir un proyecto concreto
 ├── INSTALAR.cmd, crear-acceso-directo.vbs, iniciar-pizarra.vbs, abrir-pizarra.cmd
-└── CLAUDE.md               arquitectura y reglas para trabajar en el código
+├── docs/adr/                            decisiones de arquitectura (el porqué)
+└── CLAUDE.md                            arquitectura y reglas para trabajar en el código (el cómo)
 ```
 
 Cada proyecto guarda sus datos así:
@@ -110,10 +152,29 @@ MiProyecto/pizarra/
 
 ## Uso con Claude
 
-La carpeta `skill/pizarra-flujos` es una skill de Claude. Si la añades a Claude, cuando pidas un diagrama o un flujo, Claude lo dibuja en esta pizarra en lugar de hacer un diagrama suelto. Tiene tres destinos: la app local, una pizarra publicada como artefacto o un `.json` para importar.
+### Diseñar algo desde cero: skill `disenar-en-pizarra`
+
+Si describes en texto lo que quieres hacer («quiero un formulario de alta de incidencias que cree el ticket en Jira…»), Claude te pregunta lo justo y lo dibuja en la pizarra. Hay tres marcos:
+
+| Marco | Preguntas | Qué genera |
+|---|---|---|
+| Minimal | 0–1 ronda | El flujo feliz con sus decisiones y los casos límite de los pasos de riesgo |
+| Normal | 1–2 rondas | Fases, actores, casos límite resueltos y Gherkin en los pasos clave. En OpenSpec: `proposal.md`, `specs/` y `tasks.md` |
+| Exhaustiva | 3–4 rondas | Todo lo anterior más procesos, glosario, equipos, duraciones y probabilidades para simular, y `design.md` |
+
+Los pasos llevan códigos (1.1, 2.3…), así que la especificación y la pizarra se citan entre sí.
+
+### Dibujar o ampliar flujos: skill `pizarra-flujos`
+
+La skill `pizarra-flujos` (en el plugin). Si la añades a Claude, cuando pidas un diagrama o un flujo, Claude lo dibuja en esta pizarra en lugar de hacer un diagrama suelto. Tiene tres destinos: la app local, una pizarra publicada como artefacto o un `.json` para importar.
 
 `app/index.html` también funciona como artefacto de Claude con la capacidad `db`. Así se tiene una pizarra compartida online que varias personas editan a la vez.
 
 ## Desarrollo
+
+Antes de cambiar algo que parezca raro, lee `docs/adr/`: cada decisión importante tiene un registro corto con su porqué. Si tomas una decisión nueva de peso, añade un ADR con `docs/adr/plantilla.md`.
+
+Si cambias la app o las skills, ejecuta `python3 herramientas/empaquetar.py` antes del commit. Este script copia la app dentro de la skill, pone la versión de `package.json` en el plugin y regenera `dist/`. Para comprobar el plugin, ejecuta `claude plugin validate .`.
+
 
 Antes de tocar el código, lee `CLAUDE.md`. Contiene el modelo de datos, la API local, las reglas y el detalle de cada función.

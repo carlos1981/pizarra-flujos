@@ -27,6 +27,26 @@ En los datos, los flujos y los procesos son `boards`. Un proceso es un board con
 
 Si no está claro dónde lo quiere y no puedes preguntar, usa el primer destino disponible de esa lista. Si puedes, pregunta una sola cosa: «¿En tu app local o en la pizarra compartida?».
 
+## Si todavía no tiene la herramienta: crearla desde cero
+
+Esta skill trae la app completa en `assets/app/`, así que no hace falta el repositorio. Si la persona no tiene la pizarra (o pide «instálamela», «créame una pizarra», «empieza de cero»), elige el camino según lo que tengas a mano:
+
+1. **En su ordenador.** Sirve si trabajas en Claude Code o tienes las herramientas `mcp__remote-devices__*`.
+   - Instala la app con el script de esta skill:
+     ```bash
+     python3 scripts/instalar_app.py --dest "<carpeta de proyectos>" --proyecto "<Primer proyecto>" --abrir
+     ```
+   - `--dest` es la carpeta donde vivirán los proyectos, por ejemplo `~/Flujos` o `Documentos\Flujos`. La app queda en `<dest>/pizarra-flujos`.
+   - Si ya estaba instalada, el script la actualiza sin tocar los proyectos.
+   - En Windows, el acceso directo se crea con un doble clic en `pizarra-flujos\INSTALAR.cmd`, que además ofrece instalar Node.js si falta.
+   - Cuando la app esté instalada, dibuja normalmente: con `pizarra_build.py --project "<dest>/<Proyecto>" --new`.
+   - Si la persona trabaja en Claude por chat con su ordenador conectado y `device_bash` no tiene Python, copia `assets/app/` a la carpeta con las herramientas del puente.
+2. **Sin acceso a su ordenador: una pizarra compartida nueva.**
+   - Publica `assets/app/index.html` como artefacto nuevo, con las capacidades `{"db": {}, "user": {"scopes": ["profile"]}, "downloads": {}}`.
+   - Después escribe los elementos como en cualquier pizarra compartida: `--out-dir` con `--dblist` y, a continuación, `db_write_files` con el slug nuevo.
+   - Dale el enlace y dile que la comparta, si quiere, con el rol Colaborador.
+3. **Solo un archivo.** Genera el `.json` con `--bundle` y explícale que lo importe con «Importar flujo» cuando tenga la app.
+
 ## Flujo de trabajo
 
 1. **Localiza el flujo.**
@@ -142,6 +162,10 @@ Si no está claro dónde lo quiere y no puedes preguntar, usa el primer destino 
 - **place**: dónde va lo nuevo respecto a lo que ya hay: `right` (por defecto) o `below`. También puedes fijar `"origin": {"x", "y"}` o desplazar con `"offset": {"x", "y"}`.
 - **items[].kind**: tarjetas `paso`, `decision`, `ia`, `equipo`, `sistema`, `flujo` (flujo n8n), `seguridad`, `registro` (registro/aviso) y `simulador`; además `nota`, `tarea`, `accion` y `pin`.
   - **Campos comunes:** `ref` (tu referencia para flechas y adjuntos), `title`, `notes`, `tags[]`, `checks[]`, `people[]` y `terms[]` (por nombre), y `dur`.
+  - **Tarjetas y acciones, además:**
+    - `gherkin`: el escenario escrito a mano, con «Escenario: … / Dado / Cuando / Entonces». Si no lo pones, la app lo genera a partir del flujo.
+    - Notas con `"top": true`: van encima del flujo, sin contar para las columnas. Sirven para el resumen y los supuestos.
+    - `limits[]`: los casos límite. Cada uno es un texto o `{t, st: pend|ok|na, how}`; `how` es cómo se resuelve y puede citar otro paso con su código (L90) o con `[[nombre]]`.
   - **Tarjetas:** `teams[]` (por nombre; se crean si no existen), `fields` (objeto o lista `[{k,v}]`) y `status` (pend|curso|hecho|bloq).
   - **Nota:** `color` (yel|ros|nar|gri).
   - **Tarea:** `owner`, `due` (AAAA-MM-DD), `prio` (alta|media|baja) y `done`.
@@ -149,6 +173,7 @@ Si no está claro dónde lo quiere y no puedes preguntar, usa el primer destino 
   - **Pin:** `pin` (usuario|aviso|pendiente; también vale `!` o `?`).
     - Usuario: `ptype` (usuario|cliente|tecnico|responsable|equipo|externo|agente), `person` o `team` (por nombre, para enlazarlo al directorio).
     - Pendiente: `owner` (quién decide) y `checks` (opciones).
+    - Cuando se decide, se marca la opción elegida (`checks: [{"t": "0,8", "d": true}, …]`) y la app muestra el pin como ✓ «Decidido: 0,8». Para marcar uno que ya existe: en local, edita su archivo `<proyecto>/pizarra/boards/<pizarra>/nodes/<id>.json` (con la app abierta, se actualiza sola); en la pizarra compartida, cambia ese documento con `db_write`.
   - **attach**: el `ref` (o `@id`) de la tarjeta de la que cuelga. Los pins van encima, unidos a la tarjeta; las notas, tareas y acciones van debajo.
 - **edges**: `from`, `to` (`ref` o `@idExistente`), `label` y `fs`/`ts` (r|l|t|b|auto). Además:
   - `loop: {max, until}`: flecha de bucle.
@@ -163,7 +188,7 @@ Si no está claro dónde lo quiere y no puedes preguntar, usa el primer destino 
 Hay un JSON por documento, en `<proyecto>\pizarra\<ruta>.json`. En los nombres de archivo, los caracteres fuera de `[A-Za-z0-9_-.]` se escriben como `%XX`. En la pizarra compartida son las mismas rutas, pero como documentos de su base de datos.
 
 - `boards/{id}` → `{name, at0, parent?: {b, n}}`
-- `boards/{id}/nodes/{id}` → `{kind, title, x, y, notes, tags, checks[{t,d}], fields[{k,v}], teams[], people[], terms[], status, child?, childCount?, color?, w?, h?, trigger?, system?, mode?, stage?, dur?, pin?, ptype?, ref?{t:'p'|'q', id}, owner?, loop?{max, until}, lane?}`
+- `boards/{id}/nodes/{id}` → `{kind, title, x, y, notes, tags, checks[{t,d}], fields[{k,v}], teams[], people[], terms[], status, child?, childCount?, color?, w?, h?, trigger?, system?, mode?, stage?, dur?, pin?, ptype?, ref?{t:'p'|'q', id}, owner?, loop?{max, until}, lane?, gherkin?, limits?[{t,st,how}]}`
 - `boards/{id}/edges/{id}` → `{from, to, label, fs, ts, loop?{max, until}, p?, run?}`
 - `boards/{idPrincipal}/glossary/{id}` → `{term, alias, cat, def, more}`
 - `tasks/{id}` → `{kind:'tarea', board, title, done, owner, due, prio, checks, notes, x, y}`
