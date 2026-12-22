@@ -54,7 +54,7 @@ node server.js --root ~/Flujos --port 4747
 node server.js "/ruta/a/mi/proyecto"   # abre directamente ese proyecto
 ```
 
-Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **Python 3.8+**, solo con la biblioteca estándar.
+Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **Python 3.8+**, solo con la biblioteca estándar; `INSTALAR.cmd` lo comprueba y ofrece instalarlo, y la skill hace lo mismo si falta.
 
 ## Qué puedes hacer
 

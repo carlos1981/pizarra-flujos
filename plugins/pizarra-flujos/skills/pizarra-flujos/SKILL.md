@@ -47,6 +47,10 @@ Esta skill trae la app completa en `assets/app/`, así que no hace falta el repo
    - Dale el enlace y dile que la comparta, si quiere, con el rol Colaborador.
 3. **Solo un archivo.** Genera el `.json` con `--bundle` y explícale que lo importe con «Importar flujo» cuando tenga la app.
 
+## Antes de ejecutar un script: Python
+
+Los scripts de esta skill necesitan Python 3.8 o posterior. Los ejemplos usan `python3`; en Windows suele llamarse `python` o `py -3`, y un `python3` que solo abre la Microsoft Store no cuenta. Si no hay ninguno en el ordenador de la persona, dile para qué hace falta y, con su permiso, instálalo (en Windows: `winget install -e --id Python.Python.3.13`).
+
 ## Flujo de trabajo
 
 1. **Localiza el flujo.**
@@ -85,6 +89,7 @@ Esta skill trae la app completa en `assets/app/`, así que no hace falta el repo
    - **Equipos:** asigna `teams` a cada tarjeta. Agrupa las fases con `zones`.
    - **Descripciones:** la descripción larga va en `notes` (es lo que se ve al pasar el ratón) y los datos estructurados, en `fields`.
    - **Vocabulario:** usa el del glosario del proyecto: si el glosario dice «Triaje», no escribas «Go/No-Go».
+   - **Casos límite** (`limits`): todo flujo nuevo, y todo paso que añadas, los lleva aunque la persona no los pida, salvo que diga que no los quiere. Pon los que de verdad puedan pasar, sobre todo en sistemas, IA, decisiones y acciones (no responde, falla, faltan datos, nadie contesta…). Si el texto o el flujo ya dicen cómo se resuelve, va con `st: "ok"` y `how`; si no, se queda en `pend`. El Gherkin no hace falta escribirlo: la app lo genera a partir del flujo.
    - **No inventes datos.** Lo que falte va como pin `pendiente` o como `tarea` («¿Quién valida esto?»).
 
 4. **Créalo.**
@@ -116,6 +121,7 @@ Esta skill trae la app completa en `assets/app/`, así que no hace falta el repo
 6. **Cuéntale** qué has creado y dónde:
    - El nombre del proyecto, del flujo y del proceso, con su ruta de migas (por ejemplo, «Flujo de ventas › 3.2 · Estimar esfuerzos»).
    - Qué dudas has dejado como pins pendientes o tareas.
+   - Cuántos casos límite has puesto y cuántos quedan sin resolver (se ven con el botón **Casos límite**; el de **Gherkin** muestra los escenarios).
    - Que con **▶ Ejecutar** recorre el flujo solo (se para en las decisiones) y con **Simular** ve por dónde pasa y cuánto tarda.
 
 ## Especificación (spec.json)

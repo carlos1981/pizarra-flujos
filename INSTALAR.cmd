@@ -16,6 +16,26 @@ if %NV% LSS 18 (
   goto nonode
 )
 echo   Node.js encontrado.
+rem Python lo usan las skills de Claude para dibujar; la app no lo necesita.
+rem Se ejecuta de verdad porque Windows trae un "python" falso que solo abre la Store.
+python -c "import sys; sys.exit(sys.version_info < (3, 8))" >nul 2>nul
+if not errorlevel 1 goto conpython
+py -3 -c "import sys; sys.exit(sys.version_info < (3, 8))" >nul 2>nul
+if not errorlevel 1 goto conpython
+echo.
+echo   Falta Python 3.8 o posterior. La pizarra funciona sin el, pero Claude lo necesita para dibujar en ella.
+choice /c SN /m "  Instalarlo ahora con winget"
+if errorlevel 2 goto sinpython
+winget install -e --id Python.Python.3.13 --accept-source-agreements --accept-package-agreements
+if errorlevel 1 goto sinpython
+echo   Python instalado. Si tienes Claude abierto, cierralo y vuelve a abrirlo.
+goto trasPython
+:sinpython
+echo   Puedes instalarlo mas tarde desde https://www.python.org/downloads/
+goto trasPython
+:conpython
+echo   Python encontrado.
+:trasPython
 cscript //nologo "%APP%crear-acceso-directo.vbs"
 echo.
 echo   Listo. Tienes "Pizarra de flujos" en el escritorio y en el menu Inicio.
