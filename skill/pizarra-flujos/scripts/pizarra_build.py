@@ -344,6 +344,9 @@ def load_dblist(specs):
     return base
 
 def main():
+    # La consola de Windows usa cp1252 y no puede imprimir «→»: sin esto el script se cae antes de guardar.
+    for s in (sys.stdout, sys.stderr):
+        if hasattr(s, 'reconfigure'): s.reconfigure(encoding='utf-8', errors='replace')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('spec', nargs='?'); ap.add_argument('--project'); ap.add_argument('--bundle'); ap.add_argument('--name')
     ap.add_argument('--inspect', action='store_true'); ap.add_argument('--dry-run', action='store_true')
