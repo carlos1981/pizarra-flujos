@@ -1,0 +1,21 @@
+﻿PIZARRA DE FLUJOS - CÓMO INSTALARLA
+
+1. Deja esta carpeta «Flujos» donde quieras guardar tus proyectos
+   (por ejemplo en Documentos o en una carpeta sincronizada en la nube).
+2. Entra en «pizarra-flujos» y haz doble clic en INSTALAR.cmd.
+   - Si no tienes Node.js, te ofrece instalarlo (es gratuito).
+   - Crea el acceso directo «Pizarra de flujos» en el escritorio y en el menú Inicio, y abre la pizarra.
+3. Para anclarla a la barra de tareas: con la pizarra abierta, clic derecho en su icono > «Anclar a la barra de tareas».
+
+CÓMO SE GUARDAN LOS DATOS
+Cada proyecto es una subcarpeta de «Flujos» con una carpeta «pizarra» dentro, en archivos .json.
+Un proyecto tiene uno o varios flujos, y cada tarjeta puede abrir su propio proceso.
+Desde la pantalla de inicio puedes crear proyectos, importar flujos o añadir una carpeta que tengas en otro sitio.
+
+TRABAJAR UN FLUJO CON OTRA PERSONA
+- La pizarra compartida online es un artefacto de Claude. Te tienen que dar acceso como «Colaborador».
+- Para subir un flujo: en tu app, «Exportar flujo» > «Descargar .json»; en la pizarra compartida, «Importar flujo».
+  Desde ese momento editáis los dos en la pizarra compartida y veis los cambios del otro al momento.
+- Para traerlo de vuelta a tu ordenador: «Exportar flujo» en la compartida, e «Importar flujo» en tu app
+  (o «Importar flujo» en la pantalla de inicio para crearlo como proyecto nuevo).
+- «Añadir solo lo que falte» nunca pisa nada; «Actualizar con lo del archivo» reemplaza lo que coincida.

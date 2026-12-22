@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proyectos · Pizarra de flujos</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/700.css">
+<style>
+:root{color-scheme:light dark;--mag:#2563eb;--ora:#0891b2;--yel:#f59e0b;--b1:#181232;--b2:#423f53;
+--bg:light-dark(#f8f8f8,#110c26);--ink:light-dark(#181232,#ffffff);--ink2:light-dark(#423f53,#d6d5dc);--mut:light-dark(#747181,#adabb6);
+--card:light-dark(#ffffff,#221b3d);--line:light-dark(#e9e9e9,#332b55);--soft:light-dark(#f1ebea,#2a2347)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans","Trebuchet MS",sans-serif}
+button,input{font:inherit;color:inherit}
+button,.btn{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);font-size:15px}
+button:hover,.btn:hover{border-color:var(--mag)}
+.pri{background:var(--mag);border-color:var(--mag);color:#fff;font-weight:700}
+input{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;font-size:16px;width:100%}
+:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header{background:var(--hd,var(--b1));color:var(--hdT,#fff);padding:28px 24px 30px;position:relative;overflow:hidden}
+header .in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+header h1{font-size:44px;line-height:1.05;margin:0;flex:1 1 320px}
+header h1 b{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--yel);margin-left:6px}
+header p{margin:8px 0 0;color:var(--hdM,#d6d5dc);font-size:16px}
+header .acts{display:flex;gap:8px;flex-wrap:wrap}
+header .acts button{background:var(--hdB,#2a2447);border-color:var(--hdL,#423f53);color:var(--hdT,#fff)}
+header .aplogo{display:block;max-height:40px;max-width:200px;object-fit:contain;margin-bottom:14px}header .aplogo[hidden]{display:none}
+header .acts .pri{background:var(--mag);border-color:var(--mag);color:var(--onMag,#fff)}
+.bars{position:absolute;right:-30px;top:-20px;display:flex;gap:14px;transform:rotate(25deg);opacity:.9;pointer-events:none}
+.bars i{display:block;width:26px;border-radius:13px}
+main{max-width:1180px;margin:0 auto;padding:24px}
+.tools{display:flex;gap:12px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.tools input{max-width:420px}
+.tools span{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.fl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:10px;border-top:5px solid var(--ora)}
+.fl:nth-child(3n+2){border-top-color:var(--mag)}.fl:nth-child(3n){border-top-color:var(--yel)}
+.fl h2{margin:0;font-size:22px;line-height:1.2}
+.fl h2 a{color:inherit;text-decoration:none}.fl h2 a:hover{color:var(--mag)}
+.fl .dir{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+.fl .bs{display:flex;flex-direction:column;gap:4px}
+.fl .bs a{color:var(--ink2);text-decoration:none;font-size:14.5px;padding:4px 8px;border-radius:6px;background:var(--soft)}
+.fl .bs a:hover{color:var(--mag)}
+.fl .st{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.fl .row{display:flex;gap:8px;margin-top:auto;padding-top:6px;flex-wrap:wrap}
+.fl .row .sp{flex:1}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:40px 24px;text-align:center}
+.empty h2{margin:0 0 6px;font-size:26px}.empty p{color:var(--mut);margin:0 0 16px}
+#modal{position:fixed;inset:0;background:rgb(24 18 50/.5);display:none;place-items:center;padding:16px;z-index:10}
+#modal .box{background:var(--card);border-radius:14px;padding:22px;width:460px;max-width:100%}
+#modal h3{margin:0 0 6px;font-size:20px}#modal p{margin:0 0 12px;color:var(--ink2);font-size:15px}
+#modal label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+#modal .opts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+#modal .opts label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);margin:0}
+#modal .opts input{width:auto}
+#modal select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;font:inherit;color:inherit}
+#modal .b{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#modal .err{color:var(--mag);font-size:14px;min-height:20px;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--b1);color:#fff;border-radius:10px;padding:10px 16px;display:none;z-index:11}
+</style>
+<script>
+/* ---------- apariencia: colores y logo (se guarda en este navegador; apariencia.json en la carpeta de la herramienta da el valor por defecto) ---------- */
+var AP_KEY='pf-apariencia';
+var AP_PRE={azul:{n:'Azul',mag:'#2563eb',ora:'#0891b2',yel:'#f59e0b',b1:'#0f1e3d'},
+ magenta:{n:'Magenta',mag:'#d61c4e',ora:'#f77e21',yel:'#fac213',b1:'#181232'},
+ verde:{n:'Verde',mag:'#0f8a4f',ora:'#2f9e8f',yel:'#e8b512',b1:'#0f2a1e'},
+ morado:{n:'Morado',mag:'#7c3aed',ora:'#db2777',yel:'#f59e0b',b1:'#1e1036'},
+ grafito:{n:'Grafito',mag:'#334155',ora:'#64748b',yel:'#eab308',b1:'#1e293b'},
+ claro:{n:'Cabecera clara',mag:'#2563eb',ora:'#f77e21',yel:'#fac213',b1:'#f1ebea'}};
+var AP_HEX=/^#[0-9a-f]{6}$/i;
+function apGet(){try{var t=JSON.parse(localStorage.getItem(AP_KEY)||'null');return t&&typeof t==='object'?t:null}catch(e){return null}}
+function apClean(t){var o={};if(!t||typeof t!=='object')return o;['mag','ora','yel','b1'].forEach(function(k){if(typeof t[k]==='string'&&AP_HEX.test(t[k]))o[k]=t[k].toLowerCase()});
+ if(typeof t.logo==='string'&&/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(t.logo)&&t.logo.length<560000)o.logo=t.logo;if(typeof t.preset==='string'&&AP_PRE[t.preset])o.preset=t.preset;return o}
+function apLum(h){var n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function apApply(t){t=Object.assign({},AP_PRE.azul,apClean(t));var r=document.documentElement.style;
+ r.setProperty('--mag',t.mag);r.setProperty('--ora',t.ora);r.setProperty('--yel',t.yel);r.setProperty('--hd',t.b1);
+ var dk=apLum(t.b1)<.3;r.setProperty('--hdT',dk?'#ffffff':'#181232');r.setProperty('--hdM',dk?'rgb(255 255 255/.72)':'rgb(24 18 50/.66)');
+ r.setProperty('--hdB',dk?'rgb(255 255 255/.09)':'rgb(24 18 50/.06)');r.setProperty('--hdL',dk?'rgb(255 255 255/.2)':'rgb(24 18 50/.2)');
+ r.setProperty('--onMag',apLum(t.mag)>.42?'#181232':'#ffffff');
+ var L=document.querySelectorAll('.aplogo');for(var i=0;i<L.length;i++){if(t.logo){L[i].src=t.logo;L[i].hidden=false}else{L[i].removeAttribute('src');L[i].hidden=true}}
+ var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.b1;return t}
+apApply(apGet());
+(function(){if(apGet())return;try{if(!(window.claude&&window.claude.local))return;fetch('/apariencia.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&!apGet()){window.AP_DEF=apClean(j);apApply(window.AP_DEF)}}).catch(function(){})}catch(e){}})();
+document.addEventListener('DOMContentLoaded',function(){apApply(apGet()||window.AP_DEF)});
+</script>
+</head>
+<body>
+<header>
+  <div class="bars" aria-hidden="true"><i style="height:90px;background:var(--mag)"></i><i style="height:130px;background:var(--ora)"></i><i style="height:170px;background:var(--yel)"></i></div>
+  <div class="in">
+    <div style="flex:1 1 320px"><img class="aplogo" alt="Logo" hidden><h1>Tus proyectos<b></b></h1><p id="root">Cargando…</p></div>
+    <div class="acts"><button id="bNew" class="pri">+ Nuevo proyecto</button><button id="bImp">Importar flujo (.json)</button><button id="bAdd">Añadir carpeta existente</button></div>
+  </div>
+</header>
+<main>
+  <div class="tools"><input id="q" type="search" placeholder="Buscar proyectos, flujos o procesos…" aria-label="Buscar proyectos, flujos o procesos"><span id="cnt"></span></div>
+  <div id="list" class="grid"></div>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data={projects:[]},q='';
+const api=async(u,o)=>{const r=await fetch(u,Object.assign({headers:{'Content-Type':'application/json'}},o));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j};
+const fdate=t=>t?new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'sin cambios';
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+async function load(){try{data=await api('/api/projects');$('#root').textContent='Carpeta de proyectos: '+data.root;render()}catch(e){$('#root').textContent='No se pudo cargar la lista: '+e.message}}
+function render(){
+ const qq=q.toLowerCase();const L=data.projects.filter(p=>!qq||[p.name,p.dir,...p.boards.map(b=>b.name)].join(' ').toLowerCase().includes(qq)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+ $('#cnt').textContent=`${L.length} proyecto${L.length===1?'':'s'}`;
+ if(!data.projects.length){$('#list').innerHTML=`<div class="empty" style="grid-column:1/-1"><h2>Aún no tienes proyectos</h2><p>Crea uno nuevo, importa un archivo .json o añade una carpeta de proyecto que ya tengas.</p><button class="pri" onclick="document.getElementById('bNew').click()">+ Nuevo proyecto</button></div>`;return}
+ $('#list').innerHTML=L.map(p=>`<article class="fl">
+  <h2><a href="/p/${esc(p.id)}/">${esc(p.name)}</a></h2>
+  <div class="dir">${esc(p.dir)}</div>
+  ${p.boards.length?`<div class="bs">${p.boards.map(b=>`<a href="/p/${esc(p.id)}/#b-${esc(b.id)}">${esc(b.name)}</a>`).join('')}</div>`:'<div class="dir">Sin flujos todavía</div>'}
+  <div class="st"><span>${p.boards.length} flujo${p.boards.length===1?'':'s'}${p.subBoards?` · ${p.subBoards} proceso${p.subBoards===1?'':'s'}`:''}</span><span>${p.tasks} tareas</span><span>${p.teams} equipos</span><span>${p.people} personas</span><span>Editado: ${esc(fdate(p.updated))}</span></div>
+  <div class="row"><a class="btn pri" href="/p/${esc(p.id)}/">Abrir</a><a class="btn" href="/api/p/${esc(p.id)}/export">Exportar</a><span class="sp"></span>${p.external?`<button data-forget="${esc(p.id)}" title="Quita el proyecto de esta lista; no borra ningún archivo">Quitar de la lista</button>`:''}</div>
+ </article>`).join('')}
+$('#q').addEventListener('input',e=>{q=e.target.value.trim();render()});
+$('#list').addEventListener('click',async e=>{const b=e.target.closest('[data-forget]');if(!b)return;try{await api('/api/projects/forget',{method:'POST',body:JSON.stringify({id:b.dataset.forget})});toast('Quitado de la lista (los archivos siguen en su carpeta)');load()}catch(x){toast(x.message)}});
+
+/* ---------- diálogos ---------- */
+function modal(html,onOk){const m=$('#modal');$('#mbox').innerHTML=html+`<div class="err" id="mErr"></div><div class="b"><button id="mC">Cancelar</button><button id="mOk" class="pri">Aceptar</button></div>`;m.style.display='grid';
+ const close=()=>{m.style.display='none'};$('#mC').onclick=close;
+ const ok=async()=>{try{await onOk();close()}catch(x){$('#mErr').textContent=x.message}};$('#mOk').onclick=ok;
+ m.querySelectorAll('input[type=text]').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')ok();if(e.key==='Escape')close()}));setTimeout(()=>m.querySelector('input')?.focus(),0)}
+$('#bNew').onclick=()=>modal(`<h3>Nuevo proyecto</h3><p>Se crea una carpeta con este nombre dentro de la carpeta de proyectos.</p><label for="nN">Nombre</label><input type="text" id="nN" placeholder="p. ej. Onboarding de clientes">`,
+ async()=>{const name=$('#nN').value.trim();if(!name)throw new Error('Escribe un nombre');const r=await api('/api/projects',{method:'POST',body:JSON.stringify({name})});location.href='/p/'+r.id+'/'});
+$('#bAdd').onclick=()=>modal(`<h3>Añadir carpeta existente</h3><p>Pega la ruta de la carpeta de un proyecto. Sus datos se guardarán en una subcarpeta «pizarra».</p><label for="nP">Ruta</label><input type="text" id="nP" placeholder="C:\\Users\\…\\MiProyecto">`,
+ async()=>{const dir=$('#nP').value.trim();if(!dir)throw new Error('Pega una ruta');const r=await api('/api/projects/add',{method:'POST',body:JSON.stringify({dir})});location.href='/p/'+r.id+'/'});
+$('#bImp').onclick=()=>$('#file').click();
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch{toast('Ese archivo no es un JSON válido');return}
+ const docs=j&&j.docs&&typeof j.docs==='object'?j.docs:j;const n=Object.keys(docs||{}).filter(k=>k.split('/').length%2===0).length;if(!n){toast('No encuentro flujos en ese archivo');return}
+ const base=(j.flujo||f.name.replace(/\.json$/i,'').replace(/-\d{4}-\d{2}-\d{2}$/,'')).slice(0,80);
+ modal(`<h3>Importar «${esc(f.name)}»</h3><p>${n} elementos.</p>
+  <div class="opts"><label><input type="radio" name="dst" value="new" checked> Como proyecto nuevo</label><label><input type="radio" name="dst" value="into"> Dentro de un proyecto que ya existe</label></div>
+  <div id="dNew"><label for="iN">Nombre del proyecto nuevo</label><input type="text" id="iN" value="${esc(base)}"></div>
+  <div id="dInto" style="display:none"><label for="iT">Proyecto de destino</label><select id="iT">${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+  <div class="opts" style="margin-top:8px"><label><input type="checkbox" id="iO"> Sobrescribir los elementos que ya existan</label></div></div>`,
+  async()=>{const into=document.querySelector('input[name=dst]:checked').value==='into';const body=into?{target:$('#iT').value,docs,overwrite:$('#iO').checked}:{name:$('#iN').value.trim(),docs};
+   if(!into&&!body.name)throw new Error('Escribe un nombre');const r=await api('/api/import',{method:'POST',body:JSON.stringify(body)});toast(`Importados ${r.imported} elementos${r.skipped?` (${r.skipped} ya existían)`:''}`);setTimeout(()=>location.href='/p/'+r.id+'/',700)});
+ document.querySelectorAll('input[name=dst]').forEach(r=>r.addEventListener('change',()=>{const into=document.querySelector('input[name=dst]:checked').value==='into';$('#dNew').style.display=into?'none':'';$('#dInto').style.display=into?'':'none'}))});
+load();addEventListener('focus',load);
+}
+</script>
+</body>
+</html>

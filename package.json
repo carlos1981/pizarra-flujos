@@ -1,0 +1,12 @@
+{
+  "name": "pizarra-flujos",
+  "version": "3.7.0",
+  "private": true,
+  "description": "Pizarra de flujos con tarjetas, notas, tareas, acciones, glosario y personas. Servidor local sin dependencias; los datos viven en la carpeta de cada proyecto.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

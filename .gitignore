@@ -1,0 +1,13 @@
+# Configuración propia de cada instalación
+proyectos.json
+apariencia.json
+
+# Datos de proyectos (viven fuera de esta carpeta, pero por si acaso)
+pizarra/
+
+# Varios
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+*.tmp
