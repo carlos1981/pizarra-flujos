@@ -168,6 +168,10 @@ Si describes en texto lo que quieres hacer («quiero un formulario de alta de in
 
 Los pasos llevan códigos (1.1, 2.3…), así que la especificación y la pizarra se citan entre sí.
 
+### De una carpeta a un flujo: skill `carpeta-a-flujo`
+
+Apuntas a una carpeta con código («dibújame cómo funciona este proyecto») y dibuja cómo funciona hoy: el recorrido real, el archivo de cada paso y los casos que el código no controla. Solo lee.
+
 ### Dibujar o ampliar flujos: skill `pizarra-flujos`
 
 La skill `pizarra-flujos` (en el plugin). Si la añades a Claude, cuando pidas un diagrama o un flujo, Claude lo dibuja en esta pizarra en lugar de hacer un diagrama suelto. Tiene tres destinos: la app local, una pizarra publicada como artefacto o un `.json` para importar.
