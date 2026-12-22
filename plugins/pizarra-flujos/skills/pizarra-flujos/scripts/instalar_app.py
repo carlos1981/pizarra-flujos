@@ -6,10 +6,11 @@
 - Copia la app en <dest>/pizarra-flujos. Si ya existe, actualiza solo los archivos de la app:
   nunca toca los proyectos (que están en carpetas hermanas), ni proyectos.json, ni apariencia.json.
 - --proyecto crea la carpeta <dest>/<Nombre>/pizarra para empezar un proyecto vacío.
-- --abrir arranca el servidor en segundo plano (necesita Node.js 18 o posterior).
+- En Windows crea el icono «Pizarra de flujos» en el escritorio y en el menú Inicio (--sin-icono lo evita).
+- --abrir arranca el servidor y abre la pizarra, en Windows en su propia ventana (necesita Node.js 18 o posterior).
 Sin dependencias: solo la biblioteca estándar de Python 3.8+.
 """
-import argparse, json, os, shutil, socket, subprocess, sys, urllib.request
+import argparse, json, os, shutil, socket, subprocess, sys, time, urllib.request, webbrowser
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ORIGEN = os.path.normpath(os.path.join(AQUI, '..', 'assets', 'app'))
@@ -54,12 +55,22 @@ def puerto_libre(puerto, dest):
     return puerto, False
 
 
+def crear_icono(app, puerto):
+    try:
+        r = subprocess.run(['cscript', '//nologo', os.path.join(app, 'crear-acceso-directo.vbs'), '/silencio', f'/puerto:{puerto}'],
+                           capture_output=True, text=True, errors='replace', timeout=30)
+        print(r.stdout.strip() or 'No se ha podido crear el icono del escritorio.')
+    except Exception as e:
+        print(f'No se ha podido crear el icono del escritorio: {e}')
+
+
 def main():
     ap = argparse.ArgumentParser(description='Instala la Pizarra de flujos')
     ap.add_argument('--dest', required=True, help='carpeta donde vivirán los proyectos (la app va en <dest>/pizarra-flujos)')
     ap.add_argument('--proyecto', help='nombre de un proyecto vacío que crear junto a la app')
     ap.add_argument('--abrir', action='store_true', help='arranca el servidor al terminar')
     ap.add_argument('--puerto', type=int, default=4747)
+    ap.add_argument('--sin-icono', action='store_true', help='Windows: no crea el acceso directo')
     a = ap.parse_args()
     if not os.path.isfile(os.path.join(ORIGEN, 'server.js')):
         sys.exit(f'No encuentro la app dentro de la skill ({ORIGEN}). Reinstala la skill o usa el repositorio.')
@@ -81,19 +92,24 @@ def main():
         print('AVISO: falta Node.js 18 o posterior (https://nodejs.org). En Windows, INSTALAR.cmd ofrece instalarlo con winget.')
     else:
         print(f'Node.js {nv} encontrado.')
+    if nv < 18:
+        return
+    url = f'http://localhost:{puerto}/'
     if os.name == 'nt':
-        print(f'Para tener el acceso directo en el escritorio: doble clic en {os.path.join(app, "INSTALAR.cmd")}')
-    print(f'Para abrirla: node "{os.path.join(app, "server.js")}"  (pantalla de inicio en http://localhost:{puerto}/)')
-    if abierta:
-        print(f'Ya está abierta: http://localhost:{puerto}/')
-    elif a.abrir and nv >= 18:
-        kw = {'cwd': app, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
-        if os.name == 'nt':
-            kw['creationflags'] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-        else:
-            kw['start_new_session'] = True
-        subprocess.Popen(['node', 'server.js', '--port', str(puerto)], **kw)
-        print(f'Servidor arrancado: http://localhost:{puerto}/')
+        if not a.sin_icono:
+            crear_icono(app, puerto)
+        if a.abrir:   # el lanzador arranca el servidor si hace falta y abre la ventana
+            subprocess.Popen(['wscript', os.path.join(app, 'iniciar-pizarra.vbs'), f'/puerto:{puerto}'])
+            print(f'Pizarra abierta: {url}')
+    elif a.abrir:
+        if not abierta:
+            subprocess.Popen(['node', 'server.js', '--no-open', '--port', str(puerto)], cwd=app, start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(1.5)
+        webbrowser.open(url)
+        print(f'Pizarra abierta: {url}')
+    else:
+        print(f'Para abrirla: node "{os.path.join(app, "server.js")}"  (pantalla de inicio en {url})')
 
 
 if __name__ == '__main__':

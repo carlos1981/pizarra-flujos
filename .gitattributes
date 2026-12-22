@@ -1,5 +1,6 @@
 *.cmd text eol=crlf
-*.vbs text eol=crlf
+# UTF-16: si git les convierte los finales de línea, se corrompen
+*.vbs binary
 *.skill binary
 *.ico binary
 *.png binary

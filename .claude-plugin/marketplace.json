@@ -9,7 +9,7 @@
       "name": "pizarra-flujos",
       "source": "./plugins/pizarra-flujos",
       "description": "Instala la Pizarra de flujos, dibuja en ella tus procesos y diseña funcionalidades desde una descripción (OpenSpec + Gherkin + casos límite).",
-      "version": "3.10.3"
+      "version": "3.10.4"
     }
   ]
 }

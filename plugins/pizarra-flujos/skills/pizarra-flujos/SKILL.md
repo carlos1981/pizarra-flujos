@@ -1,6 +1,6 @@
 ---
 name: pizarra-flujos
-description: Úsala siempre que la persona pida un diagrama, un flujo, un proceso, un flujograma, un workflow o un mapa de pasos, que le enseñes cómo debería funcionar algo de su trabajo o negocio, o que cree, amplíe o retoque pasos de sus flujos. Lo dibuja en su Pizarra de flujos (app local, pizarra publicada como artefacto o .json importable) en lugar de un diagrama suelto, y antes de ponerse a programar.
+description: Úsala siempre que la persona pida un diagrama, un flujo, un proceso, un flujograma, un workflow o un mapa de pasos, que le enseñes cómo debería funcionar algo de su trabajo o negocio, o que cree, amplíe o retoque pasos de sus flujos, o que pida abrir su pizarra. Lo dibuja en su Pizarra de flujos (app local, pizarra publicada como artefacto o .json importable) en lugar de un diagrama suelto, y antes de ponerse a programar.
 ---
 
 # Pizarra de flujos
@@ -40,8 +40,8 @@ Quien pide un diagrama quiere acabar **viéndolo dibujado**, no con un archivo q
 1. **Busca la app** (`pizarra-flujos/server.js`) en la carpeta donde estás, en la de arriba y en `~/Flujos`.
 2. **Si no está, instálala** con `scripts/instalar_app.py` (ver abajo), sin preguntar más que lo necesario. Los proyectos van en la carpeta que haya dicho; si ha dicho «en esta carpeta», en la actual; si no ha dicho nada, en `~/Flujos`.
 3. **Crea el flujo** con `--project "<carpeta de proyectos>/<Nombre corto>" --new`.
-4. **Ábrela**: arranca el servidor en segundo plano si no responde (`node "<app>/server.js"` abre el navegador). Comprueba con `GET http://localhost:4747/api/projects` que `root` es su carpeta de proyectos; si el puerto lo ocupa otra instalación, usa otro con `--port`.
-5. Dale la dirección del flujo (`http://localhost:<puerto>/p/<id>/`) y dile cómo volver a abrirla.
+4. **Ábrela** tú, sin mandar a la persona a ninguna carpeta: vuelve a ejecutar `instalar_app.py --dest "<carpeta de proyectos>" --abrir` (en Windows deja además el icono «Pizarra de flujos» en el escritorio). Comprueba con `GET http://localhost:4747/api/projects` que `root` es su carpeta de proyectos; si el puerto lo ocupa otra instalación, usa otro con `--port`.
+5. Dale la dirección del flujo (`http://localhost:<puerto>/p/<id>/`) y dile que otro día le basta con el doble clic en el icono «Pizarra de flujos» del escritorio, o con pedirte «abre mi pizarra» (en Windows: `wscript "<app>\iniciar-pizarra.vbs"`).
 
 **Una pizarra ajena no se toca.** Si el servidor que responde tiene otro `root`, es otra instalación con sus propios proyectos: no registres en ella tu carpeta (`/api/projects/add`) ni escribas allí salvo que la persona lo pida. Instala o arranca la suya en otro puerto.
 
@@ -58,7 +58,7 @@ Esta skill trae la app completa en `assets/app/`, así que no hace falta el repo
      ```
    - `--dest` es la carpeta donde vivirán los proyectos, por ejemplo `~/Flujos` o `Documentos\Flujos`. La app queda en `<dest>/pizarra-flujos`.
    - Si ya estaba instalada, el script la actualiza sin tocar los proyectos.
-   - En Windows, el acceso directo se crea con un doble clic en `pizarra-flujos\INSTALAR.cmd`, que además ofrece instalar Node.js si falta.
+   - En Windows el script crea solo el acceso directo; la persona no tiene que ejecutar `INSTALAR.cmd`. Si falta Node.js, instálalo tú con su permiso (`winget install -e --id OpenJS.NodeJS.LTS`).
    - Cuando la app esté instalada, dibuja normalmente: con `pizarra_build.py --project "<dest>/<Proyecto>" --new`.
    - Si la persona trabaja en Claude por chat con su ordenador conectado y `device_bash` no tiene Python, copia `assets/app/` a la carpeta con las herramientas del puente.
 2. **Sin acceso a su ordenador: una pizarra compartida nueva.**

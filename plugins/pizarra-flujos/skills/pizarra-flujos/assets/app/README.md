@@ -31,7 +31,7 @@ O, dentro de una sesión de Claude Code:
 
 El plugin instala dos skills:
 
-- **pizarra-flujos:** instala la app y dibuja en ella. Trae la app dentro, así que basta con pedir «instálame la pizarra de flujos en ~/Flujos» y la deja lista, con su primer proyecto, sin clonar nada.
+- **pizarra-flujos:** instala la app y dibuja en ella. Trae la app dentro, así que basta con pedir «instálame la pizarra de flujos en ~/Flujos» y la deja lista, con su primer proyecto, sin clonar nada. En Windows deja además el icono «Pizarra de flujos» en el escritorio: no hay que ejecutar ningún `.cmd`.
 - **disenar-en-pizarra:** describes en texto lo que quieres hacer y lo diseña en la pizarra con OpenSpec, Gherkin y casos límite.
 
 ### 2. En Claude (web o escritorio)

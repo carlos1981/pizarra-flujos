@@ -21,4 +21,4 @@ Se quiere pasar el repo a otra persona y que, con lo mínimo, tenga las skills d
 - Basta con `claude plugin marketplace add <owner>/pizarra-flujos` para tenerlo todo.
 - La skill pesa unos 170 KB por llevar la app.
 - Hay que ejecutar `empaquetar.py` antes de cada commit; está indicado en el README y en `CLAUDE.md`.
-- Los `.cmd` y `.vbs` llevan CRLF (`.gitattributes`); si no, `cmd` falla con los `goto`.
+- Los `.cmd` llevan CRLF (`.gitattributes`); si no, `cmd` falla con los `goto`. Los `.vbs` son UTF-16 y git los trata como binarios: convertirles los finales de línea los corrompe.
