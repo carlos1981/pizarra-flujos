@@ -9,7 +9,7 @@
 - --abrir arranca el servidor en segundo plano (necesita Node.js 18 o posterior).
 Sin dependencias: solo la biblioteca estándar de Python 3.8+.
 """
-import argparse, json, os, shutil, subprocess, sys
+import argparse, json, os, shutil, socket, subprocess, sys, urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ORIGEN = os.path.normpath(os.path.join(AQUI, '..', 'assets', 'app'))
@@ -37,6 +37,23 @@ def version_node():
         return 0
 
 
+def puerto_libre(puerto, dest):
+    """Devuelve (puerto, ya_abierta). Reutiliza el servidor que ya sirva esta carpeta; si no, busca un puerto sin ocupar."""
+    for p in range(puerto, puerto + 20):
+        with socket.socket() as s:
+            s.settimeout(1)
+            if s.connect_ex(('127.0.0.1', p)) != 0:
+                return p, False
+        try:
+            with urllib.request.urlopen(f'http://127.0.0.1:{p}/api/projects', timeout=3) as r:
+                raiz = json.load(r).get('root', '')
+            if os.path.normcase(os.path.abspath(raiz)) == os.path.normcase(dest):
+                return p, True
+        except Exception:
+            pass
+    return puerto, False
+
+
 def main():
     ap = argparse.ArgumentParser(description='Instala la Pizarra de flujos')
     ap.add_argument('--dest', required=True, help='carpeta donde vivirán los proyectos (la app va en <dest>/pizarra-flujos)')
@@ -59,21 +76,24 @@ def main():
         p = os.path.join(dest, nombre, 'pizarra'); os.makedirs(p, exist_ok=True)
         print(f'Proyecto listo: {os.path.join(dest, nombre)}')
     nv = version_node()
+    puerto, abierta = puerto_libre(a.puerto, dest)
     if nv < 18:
         print('AVISO: falta Node.js 18 o posterior (https://nodejs.org). En Windows, INSTALAR.cmd ofrece instalarlo con winget.')
     else:
         print(f'Node.js {nv} encontrado.')
     if os.name == 'nt':
         print(f'Para tener el acceso directo en el escritorio: doble clic en {os.path.join(app, "INSTALAR.cmd")}')
-    print(f'Para abrirla: node "{os.path.join(app, "server.js")}"  (pantalla de inicio en http://localhost:{a.puerto}/)')
-    if a.abrir and nv >= 18:
+    print(f'Para abrirla: node "{os.path.join(app, "server.js")}"  (pantalla de inicio en http://localhost:{puerto}/)')
+    if abierta:
+        print(f'Ya está abierta: http://localhost:{puerto}/')
+    elif a.abrir and nv >= 18:
         kw = {'cwd': app, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
         if os.name == 'nt':
             kw['creationflags'] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         else:
             kw['start_new_session'] = True
-        subprocess.Popen(['node', 'server.js', '--port', str(a.puerto)], **kw)
-        print(f'Servidor arrancado: http://localhost:{a.puerto}/')
+        subprocess.Popen(['node', 'server.js', '--port', str(puerto)], **kw)
+        print(f'Servidor arrancado: http://localhost:{puerto}/')
 
 
 if __name__ == '__main__':

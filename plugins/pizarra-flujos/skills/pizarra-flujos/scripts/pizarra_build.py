@@ -219,6 +219,23 @@ def build(spec, store, bundle_mode):
             a, b = e.get('from'), e.get('to')
             if a in rank and b in rank and order[a] < order[b] and rank[b] < rank[a] + 1: rank[b] = rank[a] + 1; changed = True
         if not changed: break
+    # cada zona ocupa sus propias columnas (en el orden en que aparecen), para que las cajas no se monten
+    zmem = [m for m in ([r for r in z.get('items', []) if r in rank] for z in spec.get('zones', []) if not z.get('rect')) if m]
+    zmem.sort(key=lambda m: min((rank[r], order[r]) for r in m))
+    for _ in range(len(main) if len(zmem) > 1 else 0):
+        changed = False
+        for i, a in enumerate(zmem):
+            for b in zmem[i + 1:]:
+                if set(a) & set(b): continue   # zonas anidadas o que comparten elementos
+                first = max(rank[r] for r in a) + 1
+                for r in b:
+                    if rank[r] < first: rank[r] = first; changed = True
+        for e in edges_spec:
+            a, b = e.get('from'), e.get('to')
+            if a in rank and b in rank and order[a] < order[b] and rank[b] < rank[a] + 1: rank[b] = rank[a] + 1; changed = True
+        if not changed: break
+    def zone_gap(rk):   # hueco extra entre una zona y la siguiente
+        return 80 * max([i for i, m in enumerate(zmem) if min(rank[r] for r in m) <= rk] or [0])
     # origen: a la derecha (o debajo) de lo que ya hay
     ox, oy = (spec.get('origin') or {}).get('x'), (spec.get('origin') or {}).get('y')
     if ox is None or oy is None:
@@ -233,10 +250,14 @@ def build(spec, store, bundle_mode):
     extra = max(per.values()) if per else 0
     vg = V_GAP + extra * 160 if layout != 'vertical' else V_GAP
     hg = H_GAP + (W + 60 if extra and layout == 'vertical' else 0)
+    pins_per = {}
+    for it in pins_att: pins_per[it['attach']] = pins_per.get(it['attach'], 0) + 1
+    if pins_att: vg = max(vg, 340)   # sitio para el pin y su nombre encima de la tarjeta
+    col = H_GAP + (80 if max(pins_per.values(), default=0) > 1 else 0)
     for it in sorted(main, key=lambda i: (rank[i['ref']], order[i['ref']])):
         rk = rank[it['ref']]; row = rows.get(rk, 0); rows[rk] = row + 1
-        if layout == 'vertical': pos[it['ref']] = (ox + row * hg, oy + rk * vg)
-        else: pos[it['ref']] = (ox + rk * H_GAP, oy + row * vg)
+        if layout == 'vertical': pos[it['ref']] = (ox + row * hg, oy + rk * vg + zone_gap(rk))
+        else: pos[it['ref']] = (ox + rk * col + zone_gap(rk), oy + row * vg)
     att_count = {}
     for it in att:
         p = it['attach']; base = pos.get(p)
@@ -253,7 +274,7 @@ def build(spec, store, bundle_mode):
             n = existing.get(p[1:] if p.startswith('@') else p)
             base = (n['x'], n['y']) if n else (ox, oy)
         k = pin_count.get(p, 0); pin_count[p] = k + 1
-        pos[it['ref']] = (base[0] + W / 2 - PIN_W / 2 + k * 90, base[1] - 130)
+        pos[it['ref']] = (base[0] + W / 2 - PIN_W / 2 + (k - (pins_per[p] - 1) / 2) * 180, base[1] - 160)
         edges_spec.append({'from': it['ref'], 'to': p, 'fs': 'b', 'ts': 't'})
     for k, it in enumerate(pins_free):
         pos[it['ref']] = (ox + k * 110, oy - 170)
@@ -315,7 +336,7 @@ def build(spec, store, bundle_mode):
             if m in pos: x, y = pos[m]; boxes.append((x, y, x + W, y + H_CARD))  # (los pins caben de sobra)
             elif m.startswith('@') and m[1:] in existing: n = existing[m[1:]]; boxes.append((n['x'], n['y'], n['x'] + W, n['y'] + H_CARD))
         for it in pins_att:   # los pins de sus tarjetas también quedan dentro de la zona
-            if it['attach'] in mem and it['ref'] in pos: x, y = pos[it['ref']]; boxes.append((x, y, x + PIN_W, y + 100))
+            if it['attach'] in mem and it['ref'] in pos: x, y = pos[it['ref']]; boxes.append((x, y, x + PIN_W, y + 130))
         r = z.get('rect')
         if r: x1, y1, x2, y2 = r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h']
         elif not boxes: continue

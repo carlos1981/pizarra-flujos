@@ -1,6 +1,6 @@
 ---
 name: disenar-en-pizarra
-description: Convierte una idea escrita (una funcionalidad, un software, un proceso, una automatización) en un diseño dibujado en la Pizarra de flujos, con especificación OpenSpec, Gherkin y casos límite, a tres niveles de detalle (minimal, normal, exhaustiva). Úsala cuando alguien describe algo que quiere hacer y pide diseñarlo, plantearlo, especificarlo o dibujarlo.
+description: Úsala SIEMPRE, y antes de escribir código, cuando alguien cuente un problema, una necesidad o una idea de su trabajo o negocio y quiera saber o definir cómo debería funcionar, organizarse o automatizarse, aunque no diga «diagrama», «pizarra» ni «diseña». Ejemplos: «tengo un restaurante y a veces damos la misma mesa dos veces, hazme cómo debería funcionar», «quiero organizar los pedidos», «necesito algo para las citas de mi clínica». Primero pregunta lo justo (incluido el nivel de detalle) y lo dibuja en la Pizarra de flujos con casos límite, Gherkin y especificación; programar viene después, si lo pide. No la uses para corregir o cambiar código que ya existe, ni si pide expresamente código sin diseño.
 ---
 
 # Diseñar en la pizarra
@@ -55,7 +55,7 @@ Las sugerencias típicas de casos límite por tipo están en `references/marcos.
 
 ## 4. Dibujar
 
-Sigue la skill **pizarra-flujos**:
+Sigue la skill **pizarra-flujos**. El resultado tiene que ser una pizarra que la persona vea abierta (su apartado «Lo que la persona espera»): si tienes acceso a su ordenador, instala la app si falta, crea el flujo y ábrelo; un `.json` suelto no basta.
 - Un flujo nuevo con el nombre de la funcionalidad, en el proyecto que diga la persona, o en uno nuevo con `--new`.
 - Fases como `zones`.
 - En el marco exhaustivo, los pasos complejos llevan su propio proceso: `boards` con `parentCard`.

@@ -1,6 +1,6 @@
 {
   "name": "pizarra-flujos",
-  "version": "3.10.2",
+  "version": "3.10.3",
   "description": "Pizarra de flujos para Claude: instala la app, dibuja flujos y procesos y diseña funcionalidades desde una descripción con OpenSpec, Gherkin y casos límite.",
   "author": {
     "name": "carlos1981"

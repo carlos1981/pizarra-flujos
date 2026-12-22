@@ -1,6 +1,6 @@
 ---
 name: pizarra-flujos
-description: Úsala siempre que la persona pida un diagrama, un flujo, un proceso, un flujograma, un workflow o un mapa de pasos, o que cree, amplíe o retoque pasos de sus flujos. Lo dibuja en su Pizarra de flujos (app local, pizarra publicada como artefacto o .json importable) en lugar de un diagrama suelto.
+description: Úsala siempre que la persona pida un diagrama, un flujo, un proceso, un flujograma, un workflow o un mapa de pasos, que le enseñes cómo debería funcionar algo de su trabajo o negocio, o que cree, amplíe o retoque pasos de sus flujos. Lo dibuja en su Pizarra de flujos (app local, pizarra publicada como artefacto o .json importable) en lugar de un diagrama suelto, y antes de ponerse a programar.
 ---
 
 # Pizarra de flujos
@@ -8,6 +8,12 @@ description: Úsala siempre que la persona pida un diagrama, un flujo, un proces
 La persona tiene una herramienta propia, la **Pizarra de flujos**, para dibujar procesos. Cuando pida un diagrama o un flujo, **dibújalo en la pizarra** y no como un diagrama suelto en el chat (Mermaid, SVG, una imagen…). Hazlo de otra forma solo si lo pide expresamente o si es un gráfico de datos (barras, líneas…), que no es un flujo.
 
 Úsala también para «crea estos pasos», «amplía el paso 3.2», «mete esto en mi proyecto de ventas», «haz un flujo con estos datos» o «pásame este proceso a la pizarra». El trabajo consiste en convertir lo que te den (una lista, una tabla, un texto, un Excel o una descripción) en elementos de la pizarra bien colocados.
+
+## Si es algo nuevo, pregunta antes
+
+Cuando la persona describe una idea, un problema o un proceso que aún no está dibujado, sigue la skill **disenar-en-pizarra**: te dice cómo preguntarle el nivel de detalle (minimal, normal o exhaustiva) y lo necesario sobre su proyecto, en una sola tanda corta. No hace falta si ya te da los pasos concretos, si solo amplía o retoca un flujo, o si dice que decidas tú.
+
+No te pongas a programar una aplicación cuando lo que pide es cómo debería funcionar: eso se dibuja. El código viene después y solo si lo pide.
 
 ## Vocabulario
 
@@ -21,11 +27,25 @@ En los datos, los flujos y los procesos son `boards`. Un proceso es un board con
 
 | Destino | Qué es | Cuándo |
 |---|---|---|
-| **App local** | Una app Node (carpeta `pizarra-flujos`). Cada proyecto es una carpeta hermana de `pizarra-flujos` (por ejemplo `Flujos/Ventas`) con una subcarpeta `pizarra/` de archivos JSON. Si la app está abierta, se actualiza sola. | Por defecto, cuando hay acceso a su ordenador (herramientas `mcp__remote-devices__*`). Pregunta o busca dónde tiene instalada la carpeta `pizarra-flujos`. |
+| **App local** | Una app Node (carpeta `pizarra-flujos`). Cada proyecto es una carpeta hermana de `pizarra-flujos` (por ejemplo `Flujos/Ventas`) con una subcarpeta `pizarra/` de archivos JSON. Si la app está abierta, se actualiza sola. | Por defecto, siempre que puedas tocar su ordenador: en Claude Code (tienes consola y archivos) o con las herramientas `mcp__remote-devices__*`. Si la app no está instalada, se instala. |
 | **Pizarra compartida** | La misma app publicada como artefacto de Claude, con base de datos. Los cambios los ve al momento quien la tenga compartida. | Cuando la persona habla de la pizarra compartida o da el enlace o el slug del artefacto. |
-| **Archivo .json** | Un archivo para «Importar flujo» (desde la pantalla de inicio de la app o desde el botón de la pizarra). | Cuando no hay acceso ni al ordenador ni al artefacto. |
+| **Archivo .json** | Un archivo para «Importar flujo» (desde la pantalla de inicio de la app o desde el botón de la pizarra). | Solo cuando no hay acceso ni al ordenador ni al artefacto, o si lo pide. |
 
 Si no está claro dónde lo quiere y no puedes preguntar, usa el primer destino disponible de esa lista. Si puedes, pregunta una sola cosa: «¿En tu app local o en la pizarra compartida?».
+
+## Lo que la persona espera: ver su pizarra
+
+Quien pide un diagrama quiere acabar **viéndolo dibujado**, no con un archivo que importar en una app que quizá no tiene. En Claude Code, `device_bash` y las herramientas del puente no existen ni hacen falta: estás en su ordenador.
+
+1. **Busca la app** (`pizarra-flujos/server.js`) en la carpeta donde estás, en la de arriba y en `~/Flujos`.
+2. **Si no está, instálala** con `scripts/instalar_app.py` (ver abajo), sin preguntar más que lo necesario. Los proyectos van en la carpeta que haya dicho; si ha dicho «en esta carpeta», en la actual; si no ha dicho nada, en `~/Flujos`.
+3. **Crea el flujo** con `--project "<carpeta de proyectos>/<Nombre corto>" --new`.
+4. **Ábrela**: arranca el servidor en segundo plano si no responde (`node "<app>/server.js"` abre el navegador). Comprueba con `GET http://localhost:4747/api/projects` que `root` es su carpeta de proyectos; si el puerto lo ocupa otra instalación, usa otro con `--port`.
+5. Dale la dirección del flujo (`http://localhost:<puerto>/p/<id>/`) y dile cómo volver a abrirla.
+
+**Una pizarra ajena no se toca.** Si el servidor que responde tiene otro `root`, es otra instalación con sus propios proyectos: no registres en ella tu carpeta (`/api/projects/add`) ni escribas allí salvo que la persona lo pida. Instala o arranca la suya en otro puerto.
+
+Si falta Node.js, o no te dejan instalar o arrancar algo, dilo claramente y explica el paso que tiene que dar; no lo des por hecho.
 
 ## Si todavía no tiene la herramienta: crearla desde cero
 
