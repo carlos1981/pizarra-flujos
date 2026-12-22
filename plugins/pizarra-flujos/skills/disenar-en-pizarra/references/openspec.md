@@ -80,6 +80,8 @@ Reglas:
 - [ ] 3.1 Correo de confirmación (3.1)
 ```
 
+Cada tarea termina con los códigos de paso entre paréntesis. La app local los usa para mostrar el avance en las tarjetas.
+
 ## design.md
 
 En el marco exhaustivo, siempre. En el normal, solo cuando se resuelve alguna decisión, y entonces únicamente con `## Decisions`.

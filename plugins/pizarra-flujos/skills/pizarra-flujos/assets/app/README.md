@@ -86,6 +86,10 @@ Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **P
   - El botón «Casos límite» destaca con un borde en movimiento las tarjetas que los tienen y los muestra al pasar el ratón.
 - **Apariencia:** paletas, colores y logo desde el botón de paleta (ver abajo).
 
+### Avance de la implementación
+
+Si el proyecto tiene una especificación OpenSpec, al marcar tareas en `tasks.md` las tarjetas pasan solas de pendiente a en curso y a hecho, y muestran cuántas llevan (✓ 1/3). Solo en la app local.
+
 ### Ratón
 
 | Gesto | Qué hace |

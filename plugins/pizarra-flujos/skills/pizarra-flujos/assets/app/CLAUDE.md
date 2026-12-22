@@ -272,6 +272,14 @@ Claude puede copiar los datos en los dos sentidos:
 - **PDF:** `pdfItems.lims`.
 - **Cabecera:** `#ioWrap` / `#ioMenu` es el menú «Archivo», que contiene `#exp`, `#imp`, `#pdfBtn`, `#gkExpBtn` y `#gkImpBtn`. `.hseg` agrupa `#gkBtn` y `#lmBtn`.
 
+## Avance de la implementación (3.11)
+
+- Sección «avance de la implementación» de `server.js`. Solo en local y solo con `<proyecto>/openspec/changes/`.
+- Cada tarea de `tasks.md` cita códigos de paso entre paréntesis. `syncProgress` escribe en la tarjeta `n.sync = {done, total, items:[{t,d}]}` (opcional) y ajusta `n.status`: `hecho` si están todas, `curso` si hay alguna. El estado solo se toca cuando cambia el recuento, y `bloq` puesto a mano se respeta mientras no estén todas.
+- El flujo de cada cambio se decide en `flowOf`: campo `change` del flujo, nota que cite `openspec/changes/<id>`, único flujo del proyecto o nombre parecido. Si hay duda, no se toca nada.
+- Se revisa al abrir un flujo y cada 2 s mientras haya una pizarra abierta.
+- `index.html` pinta «✓ 1/3» en la tarjeta y la lista de tareas en la ficha.
+
 ## Plugin, skills y distribución
 
 - **El repositorio es un marketplace de Claude Code.**

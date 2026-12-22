@@ -184,6 +184,93 @@ async function importDocs(s, docs, overwrite) {
 process.on('uncaughtException', (e) => console.error('Error inesperado (la pizarra sigue funcionando):', e && e.message || e));
 process.on('unhandledRejection', (e) => console.error('Error inesperado (la pizarra sigue funcionando):', e && e.message || e));
 
+// ---------- avance de la implementación (OpenSpec → tarjetas) ----------
+// Las tareas de openspec/changes/<id>/tasks.md citan códigos de paso entre paréntesis, p. ej. «(1.3, 2.3)».
+// Al marcarlas, la tarjeta con ese código pasa de pendiente a en curso y a hecho. Solo en local.
+const CARD_NO = new Set(['nota', 'tarea', 'accion', 'zona', 'pin']);
+const CODE_ONE = /^(?:\p{L}{1,4}\d+(?:\.\d+)*|\d+(?:\.\d+)+)$/u;
+const CODE_RX = /(?<![\p{L}\p{N}.\-])(\p{L}{1,4}\d+(?:\.\d+)*|\d+(?:\.\d+)+)(?![\p{L}\p{N}\-]|\.\d)/gu;
+const codesOf = (title) => String(title || '').split(/\s*[·|]\s*/).map((x) => x.trim().split(/\s+/)[0] || '').filter((t) => CODE_ONE.test(t)).map((t) => t.toLowerCase());
+function changeFiles(dir) { // { id: ruta de tasks.md }; los cambios activos mandan sobre los archivados
+  const base = path.join(dir, 'openspec', 'changes'); const out = {};
+  for (const [root, archived] of [[path.join(base, 'archive'), true], [base, false]]) {
+    let ents = []; try { ents = fs.readdirSync(root, { withFileTypes: true }); } catch { continue; }
+    for (const e of ents) {
+      if (!e.isDirectory() || (!archived && e.name === 'archive')) continue;
+      const file = path.join(root, e.name, 'tasks.md');
+      if (fs.existsSync(file)) out[archived ? e.name.replace(/^\d{4}-\d{2}-\d{2}-/, '') : e.name] = file;
+    }
+  }
+  return out;
+}
+function parseTasks(text) {
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*\S)/); if (!m) continue;
+    const codes = new Set();
+    for (const g of m[2].matchAll(/\(([^()]*)\)/g)) for (const c of g[1].matchAll(CODE_RX)) codes.add(c[1].toLowerCase());
+    out.push({ t: m[2], d: m[1] !== ' ', codes: [...codes] });
+  }
+  return out;
+}
+// A qué flujo pertenece cada cambio: campo «change» del flujo, una nota que cite openspec/changes/<id>,
+// el único flujo del proyecto o, por último, el nombre.
+function flowOf(id, roots, texts) {
+  const only = (l) => (l.length === 1 ? l[0] : null);
+  const esc = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const cited = new RegExp('openspec[\\\\/]+changes[\\\\/]+(?:archive[\\\\/]+)?' + esc + '(?![A-Za-z0-9_-])');
+  const named = roots.filter((r) => r.data.change === id); if (named.length) return only(named);
+  const noted = roots.filter((r) => cited.test(texts.get(r.id) || '')); if (noted.length) return only(noted);
+  if (roots.length === 1) return roots[0];
+  return only(roots.filter((r) => { const n = slug(r.data.name || ''); return n.startsWith(id) || id.startsWith(n); }));
+}
+async function syncProgress(s, dir) {
+  const files = changeFiles(dir); if (!Object.keys(files).length) return;
+  const boards = await s.list(['boards']); const byId = new Map(boards.map((b) => [b.id, b]));
+  const rootOf = (b) => { const seen = new Set(); while (b && b.data.parent && !seen.has(b.id)) { seen.add(b.id); b = byId.get(b.data.parent.b); } return b && b.id; };
+  const nodes = new Map(); const texts = new Map();
+  for (const b of boards) {
+    const list = await s.list(['boards', b.id, 'nodes']); nodes.set(b.id, list);
+    const r = rootOf(b); if (r) texts.set(r, (texts.get(r) || '') + list.map((n) => (n.data.kind === 'nota' ? String(n.data.notes || '') : '')).join('\n'));
+  }
+  const roots = boards.filter((b) => !b.data.parent);
+  const flows = new Map(); // flujo -> código de paso -> tareas
+  for (const [id, file] of Object.entries(files)) {
+    let tasks = []; try { tasks = parseTasks(await fsp.readFile(file, 'utf8')); } catch { continue; }
+    const flow = tasks.length && flowOf(id, roots, texts); if (!flow) continue;
+    const codes = flows.get(flow.id) || new Map(); flows.set(flow.id, codes);
+    for (const t of tasks) for (const c of t.codes) { if (!codes.has(c)) codes.set(c, []); codes.get(c).push(t); }
+  }
+  for (const b of boards) {
+    const codes = flows.get(rootOf(b)); if (!codes) continue;
+    for (const { id, data } of nodes.get(b.id)) {
+      if (CARD_NO.has(data.kind)) continue;
+      const mine = [...new Set(codesOf(data.title).flatMap((c) => codes.get(c) || []))];
+      const sync = mine.length ? { done: mine.filter((t) => t.d).length, total: mine.length, items: mine.map((t) => ({ t: t.t, d: t.d })) } : null;
+      if (JSON.stringify(data.sync || null) === JSON.stringify(sync)) continue;
+      const segs = ['boards', b.id, 'nodes', id]; const cur = await s.read(segs); if (!cur) continue;
+      const prev = cur.sync; const next = { ...cur };
+      if (!sync) delete next.sync;
+      else {
+        next.sync = sync;
+        // El estado solo se toca cuando cambia el recuento; así se respeta lo que se ponga a mano.
+        if (!prev || prev.done !== sync.done || prev.total !== sync.total) {
+          if (sync.done === sync.total) next.status = 'hecho';
+          else if (cur.status !== 'bloq') { if (sync.done) next.status = 'curso'; else if (prev && prev.done) next.status = 'pend'; }
+        }
+      }
+      await s.write(segs, next); s.broadcast({ op: 'set', path: segs.join('/'), data: next });
+    }
+  }
+}
+function checkProgress(s, dir, force) {
+  const sig = Object.values(changeFiles(dir)).map((f) => { try { const st = fs.statSync(f); return f + st.mtimeMs + ':' + st.size; } catch { return ''; } }).join('|');
+  if (s.syncing || (!force && sig === s.sig)) return;
+  s.syncing = true; s.sig = sig;
+  syncProgress(s, dir).catch((e) => console.warn('Aviso: no se pudo actualizar el avance (' + e.message + ').')).finally(() => { s.syncing = false; });
+}
+setInterval(() => { for (const [dir, s] of stores) if (s.clients.size) checkProgress(s, dir); }, 2000).unref();
+
 // ---------- HTTP ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 function send(res, code, body, type = 'application/json; charset=utf-8', extra = {}) {
@@ -263,7 +350,7 @@ const server = http.createServer(async (req, res) => {
         case 'info': return send(res, 200, { id: p.id, project: p.dir, name: p.name, data: s.DATA, me: ME });
         case 'events':
           res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-          res.write(': ok\n\n'); s.clients.add(res); req.on('close', () => s.clients.delete(res)); return;
+          res.write(': ok\n\n'); s.clients.add(res); req.on('close', () => s.clients.delete(res)); checkProgress(s, p.dir, true); return;
         case 'list': return send(res, 200, { docs: await s.list(checkPath(url.searchParams.get('col'), false)) });
         case 'export': {
           const docs = await s.all(); const stamp = new Date().toISOString().slice(0, 10);

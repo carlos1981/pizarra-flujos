@@ -93,7 +93,9 @@ Formato en `references/openspec.md`. Resumen:
 - **Trazabilidad:**
   - Cada requisito dice qué pasos lo cumplen, por ejemplo «Pasos: 2.1, 2.3».
   - Cada escenario de un caso límite sale de un `limits` de la pizarra.
-  - Las tareas citan los códigos de paso.
+  - Cada tarea acaba citando entre paréntesis los códigos de los pasos que implementa, por ejemplo «(2.1, 2.4)». La app local lee esas casillas y va pasando las tarjetas de pendiente a en curso y a hecho.
+  - La nota del flujo cita la ruta `openspec/changes/<id>/`: así la app sabe a qué flujo pertenece cada cambio cuando el proyecto tiene varios.
+- **Al implementar:** marca cada tarea en `tasks.md` (`- [x]`) en cuanto la termines, no todas al final, para que la persona vea avanzar la pizarra.
 
 ## 6. Cuando se decide algo pendiente
 

@@ -22,6 +22,9 @@ button.pri{background:var(--mag);border-color:var(--mag);color:var(--onMag,#fff)
 input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 10px;font-size:16px;width:100%}
 :focus-visible{outline:2px solid var(--mag);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- avance de la implementación ---------- */
+.osp{font-weight:600;white-space:nowrap}.osp.ok{color:#1f9d6b}
+.ospl{list-style:none;margin:0;padding:0;font-size:13.5px}.ospl li{display:flex;gap:7px;margin-bottom:5px}.ospl li.ok b{color:#1f9d6b}.ospl li.ok span{color:var(--mut)}
 </style>
 <script>
 /* ---------- apariencia: colores y logo (se guarda en este navegador; apariencia.json en la carpeta de la herramienta da el valor por defecto) ---------- */
@@ -691,7 +694,7 @@ function nodeHTML(n,id){
  ${(()=>{const T=teamsOf(n);return T.length?`<div class="tms">${T.map(([,t])=>`<span class="tmc"><i style="background:${esc(t.color||'#747181')}"></i>${esc(t.name||'Equipo')}</span>`).join('')}</div>`:(n.owner?`<div class="ns">${esc(n.owner)}</div>`:'')})()}
  ${(n.tags||[]).length?`<div class="tg">${n.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
  ${assocHTML(n)}
- <div class="nm">${ch.length?`<span>${dn}/${ch.length}</span><span class="bar"><i style="width:${Math.round(dn/ch.length*100)}%"></i></span>`:'<span style="flex:1"></span>'}${fl?`<span>${fl} dato${fl>1?'s':''}</span>`:''}${n.dur?`<span>⏱ ${esc(fmtDur(durMin(n.dur)))}</span>`:''}${n.notes?'<span>Descripción</span>':''}</div>
+ <div class="nm">${ch.length?`<span>${dn}/${ch.length}</span><span class="bar"><i style="width:${Math.round(dn/ch.length*100)}%"></i></span>`:'<span style="flex:1"></span>'}${n.sync?`<span class="osp${n.sync.done===n.sync.total?' ok':''}" title="Tareas de implementación hechas (OpenSpec)">✓ ${+n.sync.done}/${+n.sync.total}</span>`:''}${fl?`<span>${fl} dato${fl>1?'s':''}</span>`:''}${n.dur?`<span>⏱ ${esc(fmtDur(durMin(n.dur)))}</span>`:''}${n.notes?'<span>Descripción</span>':''}</div>
  ${ports}`}
 const zonesEl=$('#zones');
 function inSelZone(e){const z=sel&&nodes.get(sel);if(!isZone(z))return null;const pt=toWorld(e.clientX,e.clientY),b=zbox(z);return pt.x>=z.x&&pt.x<=z.x+b.w&&pt.y>=z.y&&pt.y<=z.y+b.h?z:null}
@@ -1071,6 +1074,7 @@ function drawRender(){
    <div style="margin-top:8px"><label for="dDur" style="font-size:12.5px;color:var(--mut)">Duración estimada</label><input id="dDur" value="${esc(n.dur||'')}" placeholder="p. ej. 30 min, 2 h, 1 d (laborable de 8 h), 45 s"${dis}></div>
    <div class="asc" style="margin:8px 0 0">${teamsOf(n).map(([x,t])=>`<span class="chip" data-otm="${esc(x)}" title="Ver el equipo"><i class="tdot" style="width:9px;height:9px;background:${esc(t.color||'#747181')}"></i>${esc(t.name)}${RO?'':`<x data-rtmm="${esc(x)}" title="Quitar">×</x>`}</span>`).join('')||'<span style="font-size:13px;color:var(--mut)">Sin equipo asignado</span>'}</div>
    ${n.owner?`<div class="legacy">Responsable anterior (texto): <b>${esc(n.owner)}</b>${RO?'':'<button id="dConv">Convertir en equipos</button><button id="dClrOwn">Quitar</button>'}</div>`:''}</section>
+  ${n.sync?`<section><h3>Implementación <small>${+n.sync.done} de ${+n.sync.total} · desde tasks.md</small></h3><ul class="ospl">${(n.sync.items||[]).map(t=>`<li class="${t.d?'ok':''}"><b>${t.d?'✓':'○'}</b><span>${esc(t.t)}</span></li>`).join('')}</ul></section>`:''}
   <section><h3>Descripción <small>se ve al pasar el ratón</small></h3><textarea id="dNotes" placeholder="Qué es, para qué sirve, quién interviene…"${dis}>${esc(n.notes)}</textarea></section>
   <section><h3>Notas, tareas y acciones vinculadas <small>${LN.length||''}</small></h3><div class="lnk">${lst(LN)}</div>${RO?'':'<div style="display:flex;gap:8px"><button id="dNewN">+ Nota</button><button id="dNewT">+ Tarea</button><button id="dNewA">+ Acción</button></div>'}</section>
   <section><h3>Tipo</h3><div class="kinds">${CARDK.map(k=>`<button data-kind="${k.id}" class="${k.id===n.kind?'on':''}"${dis}><i class="kdot" style="background:${k.c}"></i>${k.n}</button>`).join('')}</div></section>
