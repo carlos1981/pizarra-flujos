@@ -44,7 +44,7 @@ Desde el chat, Claude puede:
 
 ### En Windows, con un doble clic
 
-Descarga el [zip](https://github.com/carlos1981/pizarra-flujos/archive/refs/heads/main.zip), extráelo y haz doble clic en `INSTALAR.cmd`: instala lo que falte (Node.js, Python, Claude Code), las skills y el icono del escritorio. Para Claude Code hace falta un plan Pro o superior.
+Descarga el [zip](https://github.com/carlos1981/pizarra-flujos/archive/refs/heads/main.zip), extráelo y haz doble clic en `INSTALAR.cmd`: instala lo que falte (Node.js, Python), las skills y el icono del escritorio. Si tienes la app de escritorio de Claude y has entrado en su pestaña Code, usa ese Claude Code; si no, lo instala. Hace falta un plan Pro o superior.
 
 ### 3. A mano
 

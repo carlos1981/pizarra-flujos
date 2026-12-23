@@ -21,7 +21,24 @@ function findClaude() {
     // instalado con npm en Windows: claude.cmd envuelve a este .exe (así no hace falta pasar por cmd)
     if (process.platform === 'win32') tries.push(path.join(d, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', exe));
   }
-  return tries.find((f) => { try { return f && fs.statSync(f).isFile(); } catch { return false; } }) || null;
+  const isFile = (f) => { try { return !!f && fs.statSync(f).isFile(); } catch { return false; } };
+  return tries.find(isFile) || bundled(exe).find(isFile) || null;
+}
+
+// La app de escritorio de Claude descarga su propio Claude Code; si no hay otro, se usa ese (el más nuevo primero).
+// Son carpetas internas de la app: si algún día cambian, queda el de siempre en el PATH.
+function bundled(exe) {
+  const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
+  const home = os.homedir(); const local = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+  const roots = [path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Claude', 'claude-code'),
+    ...ls(path.join(local, 'Claude-Data')).map((p) => path.join(local, 'Claude-Data', p, 'claude-code')),
+    ...ls(path.join(local, 'Packages')).filter((p) => /^Claude_/.test(p)).map((p) => path.join(local, 'Packages', p, 'LocalCache', 'Roaming', 'Claude', 'claude-code')),
+    path.join(home, 'Library', 'Application Support', 'Claude', 'claude-code')];
+  const found = [];
+  for (const r of roots) for (const v of ls(r)) {
+    for (const d of [path.join(r, v), ...ls(path.join(r, v)).map((h) => path.join(r, v, h))]) found.push({ v, f: path.join(d, exe) });
+  }
+  return found.sort((a, b) => b.v.localeCompare(a.v, undefined, { numeric: true })).map((x) => x.f);
 }
 
 const SYSTEM = `Eres el asistente de la Pizarra de flujos. La persona te habla desde la pizarra sobre su flujo y, a veces, sobre un elemento concreto.
@@ -54,7 +71,7 @@ const busy = new Set(); // una pregunta a la vez por proyecto
 
 function ask({ dir, prompt, session, onClose }) {
   const bin = findClaude();
-  if (!bin) return Promise.reject(new Error('No encuentro Claude Code en este ordenador. Instálalo e inicia sesión una vez.'));
+  if (!bin) return Promise.reject(new Error('No encuentro Claude Code. Abre la app de Claude, entra una vez en la pestaña Code y vuelve a probar.'));
   if (busy.has(dir)) return Promise.reject(new Error('Claude todavía está respondiendo la pregunta anterior.'));
   const args = ['-p', '--output-format', 'json', '--tools', 'Read,Glob,Grep', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands',
     '--disallowedTools', SECRETS.map((s) => `Read(**/${s})`).join(','), '--system-prompt', SYSTEM];
@@ -75,7 +92,7 @@ function ask({ dir, prompt, session, onClose }) {
       let j = null; try { j = JSON.parse(out); } catch { /* salida inesperada */ }
       if (j && !j.is_error && typeof j.result === 'string') return end(resolve, { text: j.result, session: j.session_id });
       const why = String((j && j.result) || err || out || 'sin respuesta').slice(0, 400);
-      end(reject, new Error(/log ?in|authenticat|api key|oauth/i.test(why) ? 'Falta iniciar sesión: abre una terminal, escribe claude y entra con tu cuenta.' : why));
+      end(reject, new Error(/log ?in|authenticat|api key|oauth/i.test(why) ? 'Falta iniciar sesión: vuelve a ejecutar INSTALAR.cmd y entra con tu cuenta de Claude.' : why));
     });
     child.stdin.end(prompt);
   });

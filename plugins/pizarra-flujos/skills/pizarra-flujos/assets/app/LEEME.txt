@@ -4,7 +4,7 @@
 2. Clic derecho en el archivo > «Extraer todo».
 3. Abre la carpeta y haz doble clic en INSTALAR.cmd.
    - Si Windows avisa de que ha protegido tu equipo: «Más información» > «Ejecutar de todas formas».
-   - Te dice lo que falta (Node.js, Python, Claude Code) y lo instala con una sola confirmación.
+   - Te dice lo que falta (Node.js, Python) y lo instala. Si ya usas la pestaña Code de la app de Claude, usa ese Claude con una sola confirmación.
    - La primera vez, inicia sesión con tu cuenta de Claude. Hace falta un plan Pro o superior.
    - Deja el icono «Pizarra de flujos» en el escritorio y abre la pizarra.
    - Desde Descargas, la copia a la carpeta «Flujos» de tu usuario; ahí se guardan tus proyectos.

@@ -20,15 +20,15 @@ if not errorlevel 1 goto hay_py
 py -3 -c "import sys; sys.exit(sys.version_info < (3, 8))" >nul 2>nul
 if errorlevel 1 set "F_PY=1"
 :hay_py
-where claude >nul 2>nul
-if errorlevel 1 set "F_CLAUDE=1"
+call :buscar_claude
+if not defined CLAUDE set "F_CLAUDE=1"
 if not defined F_NODE if not defined F_PY if not defined F_CLAUDE goto todo_hay
 
 echo.
 echo   Hay que instalar:
 if defined F_NODE   echo     - Node.js      hace funcionar la pizarra
 if defined F_PY     echo     - Python       lo usa Claude para dibujar
-if defined F_CLAUDE echo     - Claude Code  necesita una cuenta de Claude de pago: Pro o superior
+if defined F_CLAUDE echo     - Claude Code  si ya usas la pestana Code de la app de Claude, no se instala
 echo.
 if defined PIZARRA_PRUEBA goto copiar
 where winget >nul 2>nul
@@ -38,14 +38,17 @@ choice /c SN /m "  Instalarlo todo ahora"
 if errorlevel 2 goto sin_permiso
 if defined F_NODE   winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
 if defined F_PY     winget install -e --id Python.Python.3.13 --accept-source-agreements --accept-package-agreements
-if defined F_CLAUDE winget install -e --id Anthropic.ClaudeCode --accept-source-agreements --accept-package-agreements
 rem Recoger el PATH nuevo sin tener que cerrar la ventana
 for /f "delims=" %%p in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"') do set "PATH=%%p"
 where node >nul 2>nul
 if errorlevel 1 goto reintentar
+call :buscar_claude
+if defined CLAUDE goto copiar
+winget install -e --id Anthropic.ClaudeCode --accept-source-agreements --accept-package-agreements
+for /f "delims=" %%p in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"') do set "PATH=%%p"
 goto copiar
 :todo_hay
-echo   Ya tienes Node.js, Python y Claude Code.
+echo   Ya tienes Node.js, Python y Claude.
 
 :copiar
 rem Si se ejecuta desde Descargas o una carpeta temporal, se copia a un sitio fijo
@@ -63,19 +66,19 @@ if defined PIZARRA_PRUEBA goto fin_prueba
 cscript //nologo "%APP%crear-acceso-directo.vbs" /silencio
 echo   Creado el icono "Pizarra de flujos" en el escritorio y en el menu Inicio.
 
-where claude >nul 2>nul
-if errorlevel 1 goto abrir
+call :buscar_claude
+if not defined CLAUDE goto abrir
 if not exist "%APP%.claude-plugin\marketplace.json" goto sesion
 echo.
 echo   Instalando las skills en Claude...
-call claude plugin marketplace add "%APP%." >nul 2>nul
-call claude plugin install pizarra-flujos@pizarra-flujos
+"%CLAUDE%" plugin marketplace add "%APP%." >nul 2>nul
+"%CLAUDE%" plugin install pizarra-flujos@pizarra-flujos
 :sesion
-call claude auth status >nul 2>nul
+"%CLAUDE%" auth status >nul 2>nul
 if not errorlevel 1 goto abrir
 echo.
 echo   Ultimo paso: inicia sesion con tu cuenta de Claude en el navegador que se va a abrir.
-call claude auth login
+"%CLAUDE%" auth login
 :abrir
 echo.
 echo   Listo. Abriendo la pizarra...
@@ -83,7 +86,14 @@ start "" wscript.exe "%APP%iniciar-pizarra.vbs"
 timeout /t 5 >nul
 exit /b 0
 
+:buscar_claude
+rem El del PATH o el que trae la app de escritorio. Necesita Node.
+set "CLAUDE="
+for /f "delims=" %%c in ('node -p "require(process.env.APP + 'chat.js').findClaude() || ''" 2^>nul') do set "CLAUDE=%%c"
+exit /b 0
+
 :fin_prueba
+if defined CLAUDE echo   Claude: %CLAUDE%
 echo   Ensayo terminado: no se ha instalado nada.
 exit /b 0
 :sinextraer
