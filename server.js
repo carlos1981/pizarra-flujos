@@ -367,7 +367,8 @@ const server = http.createServer(async (req, res) => {
           if (!String(message || '').trim()) throw new Error('escribe algo');
           const [b] = checkPath(String(board), false);
           const doc = await s.read(['boards', b]); if (!doc) throw new Error('no existe ese flujo');
-          const context = chat.boardContext(doc.name || '', await s.list(['boards', b, 'nodes']), await s.list(['boards', b, 'edges']), SEG.test(selected || '') ? selected : null);
+          const context = chat.boardContext(doc.name || '', await s.list(['boards', b, 'nodes']), await s.list(['boards', b, 'edges']), SEG.test(selected || '') ? selected : null,
+            (await s.list(['tasks'])).filter((t) => t.data.board === b), await s.list(['teams']));
           const r = await chat.ask({ dir: p.dir, session, prompt: context + '\n' + String(message).slice(0, 8000), onClose: (fn) => res.on('close', fn) });
           return send(res, 200, r);
         }

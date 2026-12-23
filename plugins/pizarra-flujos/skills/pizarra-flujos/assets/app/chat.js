@@ -52,18 +52,32 @@ Tú no puedes cambiar nada. Si la persona pide o acepta un cambio en la pizarra,
  {"op":"crear","ref":"n1","kind":"paso","title":"2.4 · …","notes":"…","cerca":"<id>","anadirCasos":[]},
  {"op":"flecha","from":"<id o ref>","to":"<id o ref>","label":"Sí"},
  {"op":"borrarFlecha","id":"<id de la flecha>"},
- {"op":"borrar","id":"<id>"}
+ {"op":"borrar","id":"<id>"},
+ {"op":"crear","ref":"z1","kind":"zona","title":"Fase 1","color":"nar","contiene":["<id o ref>"]},
+ {"op":"crear","kind":"tarea","title":"…","notes":"…","due":"2027-01-15","prio":"media","cerca":"<id>"},
+ {"op":"proceso","id":"<id o ref de una tarjeta>","pasos":[{"ref":"a","kind":"paso","title":"…","notes":"…","checklist":["…"],"equipos":["…"]}],"flechas":[{"from":"a","to":"b","label":""}]}
 ]
 \`\`\`
-En "editar" pon solo los campos que cambian. Tipos: paso, decision, ia, equipo, sistema, flujo, seguridad, registro, nota, accion. Estados: pend, curso, hecho, bloq. Casos límite: st = pend, ok o na.
+En "editar" pon solo los campos que cambian. En "crear" y "editar" también valen "checklist":["punto nuevo"] y "equipos":["nombre"] (se añaden a los que haya; usa los equipos existentes si encajan). En "editar" también "marcarChecklist":["texto exacto"] y, en tareas, "done", "due" (AAAA-MM-DD) y "prio" (alta, media, baja).
+Colores de zona: nar, ros, ama, gri, osc. "proceso" crea el proceso interno de una tarjeta que todavía no lo tiene ("tieneProceso" indica que ya lo tiene). Tipos: paso, decision, ia, equipo, sistema, flujo, seguridad, registro, nota, accion, zona, tarea. Estados: pend, curso, hecho, bloq. Casos límite: st = pend, ok o na.
 Sigue la numeración de códigos (1.1, 1.2…) de los títulos. Propón solo lo que te han pedido; no borres nada que no te hayan pedido borrar.
 Si no hay que cambiar nada, no pongas el bloque.`;
 
-function boardContext(boardName, nodes, edges, selected) {
+function boardContext(boardName, nodes, edges, selected, tasks = [], teams = []) {
   const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined && o[k] !== '' && !(Array.isArray(o[k]) && !o[k].length)).map((k) => [k, o[k]]));
-  const N = nodes.map((n) => ({ id: n.id, ...pick(n.data, ['kind', 'title', 'notes', 'status', 'limits', 'fields', 'checks', 'pin', 'owner', 'trigger', 'system', 'loop']) }));
+  const teamName = new Map(teams.map((t) => [t.id, t.data.name]));
+  const all = [...nodes, ...tasks];
+  const N = all.map((n) => {
+    const d = n.data;
+    const o = { id: n.id, ...pick(d, ['kind', 'title', 'notes', 'status', 'limits', 'fields', 'checks', 'pin', 'owner', 'trigger', 'system', 'loop', 'done', 'due', 'prio']) };
+    const eq = (d.teams || []).map((t) => teamName.get(t)).filter(Boolean); if (eq.length) o.equipos = eq;
+    if (d.child) o.tieneProceso = true;
+    // lo que hay dentro de una zona se calcula por posición (aproximado: aquí no se conoce el alto real)
+    if (d.kind === 'zona') o.contiene = all.filter((m) => m.data.kind !== 'zona' && m.data.x >= d.x && m.data.y >= d.y && m.data.x + 200 <= d.x + (d.w || 600) && m.data.y + 60 <= d.y + (d.h || 400)).map((m) => m.id);
+    return o;
+  });
   const E = edges.map((e) => ({ id: e.id, ...pick(e.data, ['from', 'to', 'label', 'loop']) }));
-  return `<pizarra nombre=${JSON.stringify(boardName)}>\n${JSON.stringify({ elementos: N, flechas: E })}\n</pizarra>\n` +
+  return `<pizarra nombre=${JSON.stringify(boardName)}>\n${JSON.stringify({ elementos: N, flechas: E, equipos: [...teamName.values()] })}\n</pizarra>\n` +
     (selected ? `La persona tiene seleccionado el elemento con id ${selected}.\n` : 'No hay ningún elemento seleccionado.\n');
 }
 

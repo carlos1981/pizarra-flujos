@@ -92,7 +92,7 @@ Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **P
 
 ### Hablar con Claude
 
-El botón **Claude** abre un chat sobre el flujo o sobre la tarjeta seleccionada. Usa el Claude Code de tu ordenador con tu cuenta (sin clave de API, gasta el límite de tu plan). Claude solo lee la carpeta del proyecto; los cambios los propone y los aplicas tú, y se deshacen con Ctrl+Z.
+El botón **Claude** abre un chat sobre el flujo o sobre la tarjeta seleccionada. Usa el Claude Code de tu ordenador con tu cuenta (sin clave de API, gasta el límite de tu plan). Claude solo lee la carpeta del proyecto; los cambios los propone y los aplicas tú, y se deshacen con Ctrl+Z. Puede crear y editar tarjetas, notas, acciones, zonas, tareas, flechas, checklist, casos límite, equipos y el proceso interno de una tarjeta.
 
 ### Avance de la implementación
 

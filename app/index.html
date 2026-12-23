@@ -2282,6 +2282,7 @@ applyView();
   ctl=null;$('#chSend').disabled=false;
  }
  const KINDS=()=>[...CARDK.map(k=>k.id),'nota','accion'];
+ const lista=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,300)):[];
  const name=(id,refs)=>{const r=refs.get(id);if(r)return r;const n=nodes.get(id);return n?(n.title||n.kind):'?'};
  function answer(el,text,at){
   const m=text.match(/```cambios\s*([\s\S]*?)```/);let ops=null;if(m){try{ops=JSON.parse(m[1])}catch(e){}}
@@ -2291,11 +2292,13 @@ applyView();
   const refs=new Map(ops.filter(o=>o.op==='crear'&&o.ref).map(o=>[o.ref,o.title||'nueva']));
   const ul=document.createElement('ul');
   for(const o of ops){const li=document.createElement('li');
-   const casos=(o.anadirCasos||[]).length?` · ${o.anadirCasos.length} caso(s) límite`:'';
-   li.textContent=o.op==='crear'?`Crear «${o.title||''}»${casos}`:o.op==='editar'?`Cambiar «${name(o.id,refs)}»: ${Object.keys(o).filter(k=>!['op','id','anadirCasos'].includes(k)).join(', ')||'casos límite'}${casos}`:o.op==='flecha'?`Unir «${name(o.from,refs)}» con «${name(o.to,refs)}»${o.label?` (${o.label})`:''}`:o.op==='borrarFlecha'?(()=>{const e=edges.get(o.id);return e?`Quitar la flecha de «${name(e.from,refs)}» a «${name(e.to,refs)}»`:'Quitar una flecha'})():o.op==='borrar'?`Borrar «${name(o.id,refs)}»`:'Cambio desconocido';
+   const extra=[(o.anadirCasos||[]).length?`${o.anadirCasos.length} caso(s) límite`:'',lista(o.checklist).length?`${lista(o.checklist).length} punto(s) de checklist`:'',lista(o.equipos).length?`equipo ${lista(o.equipos).join(', ')}`:'',lista(o.marcarChecklist).length?`marcar ${lista(o.marcarChecklist).length} punto(s)`:''].filter(Boolean).map(x=>' · '+x).join('');
+   const que=o.kind==='zona'?'la zona':o.kind==='tarea'?'la tarea':'';
+   const campos=Object.keys(o).filter(k=>!['op','id','anadirCasos','checklist','equipos','marcarChecklist'].includes(k)).join(', ');
+   li.textContent=o.op==='crear'?`Crear ${que} «${o.title||''}»${o.kind==='zona'&&lista(o.contiene).length?` alrededor de ${lista(o.contiene).length} elemento(s)`:''}${extra}`:o.op==='editar'?`Cambiar «${name(o.id,refs)}»${campos?': '+campos:''}${extra}`:o.op==='proceso'?`Crear el proceso de «${name(o.id,refs)}»: ${(o.pasos||[]).map(x=>x.title).join(' → ')}`:o.op==='flecha'?`Unir «${name(o.from,refs)}» con «${name(o.to,refs)}»${o.label?` (${o.label})`:''}`:o.op==='borrarFlecha'?(()=>{const e=edges.get(o.id);return e?`Quitar la flecha de «${name(e.from,refs)}» a «${name(e.to,refs)}»`:'Quitar una flecha'})():o.op==='borrar'?`Borrar «${name(o.id,refs)}»`:'Cambio desconocido';
    if(/^borrar/.test(o.op))li.className='del';ul.appendChild(li)}
   const ok=document.createElement('button');ok.className='pri';ok.textContent='Aplicar estos cambios';
-  ok.onclick=()=>{if(board!==at){say('ia err','Estos cambios son de otro flujo. Vuelve a él para aplicarlos.');return}const n=apply(ops);ok.disabled=true;ok.textContent=`Aplicados ${n} de ${ops.length} · Ctrl+Z los deshace`};
+  ok.onclick=async()=>{if(board!==at){say('ia err','Estos cambios son de otro flujo. Vuelve a él para aplicarlos.');return}ok.disabled=true;const n=await apply(ops);ok.textContent=`Aplicados ${n} de ${ops.length} · Ctrl+Z los deshace`};
   el.append(ul,ok);el.scrollIntoView({block:'end'});
  }
  function freeSpot(x,y){while([...nodes.values()].some(n=>!isZone(n)&&Math.abs(n.x-x)<260&&Math.abs(n.y-y)<150))y+=170;return{x,y}}
@@ -2305,22 +2308,54 @@ applyView();
   if(o.kind&&KINDS().includes(o.kind)&&(!n.kind||isCard(n)&&isCard({kind:o.kind})))n.kind=o.kind;
   if(isCard(n)&&STATUS.some(s=>s.id===o.status))n.status=o.status;
   if((isCard(n)||n.kind==='accion')&&Array.isArray(o.anadirCasos))n.limits=[...(n.limits||[]),...o.anadirCasos.filter(c=>c&&c.t).map(c=>({t:String(c.t).slice(0,300),st:['pend','ok','na'].includes(c.st)?c.st:'pend',how:String(c.how||'').slice(0,1000)}))];
+  if(lista(o.checklist).length)n.checks=[...(n.checks||[]),...lista(o.checklist).map(t=>({t,d:false}))];
+  const hechos=lista(o.marcarChecklist);if(hechos.length)n.checks=(n.checks||[]).map(c=>hechos.includes(c.t)?{...c,d:true}:c);
+  if(lista(o.equipos).length&&n.kind!=='zona')n.teams=[...new Set([...(n.teams||[]),...lista(o.equipos).map(findOrMakeTeam)])];
+  if(n.kind==='tarea'){if(typeof o.done==='boolean')n.done=o.done;if(/^\d{4}-\d\d-\d\d$/.test(o.due||''))n.due=o.due;if(['alta','media','baja'].includes(o.prio))n.prio=o.prio}
+  if(n.kind==='zona'&&ZCOL.some(c=>c.id===o.color))n.color=o.color;
  }
- function apply(ops){
-  const refs=new Map();let done=0;const real=id=>refs.get(id)||id;
-  for(const o of ops){
+ const nuevo=(kind,x,y)=>({kind,title:'',notes:'',owner:'',tags:[],checks:[],x:Math.round(x),y:Math.round(y),...(isCard({kind})?{status:'pend',fields:[]}:{}),...(kind==='accion'?{trigger:'',system:'',mode:'auto',stage:'propuesta'}:{}),...(kind==='tarea'?{done:false,due:'',prio:'media',board}:{}),...(kind==='zona'?{color:'nar',w:640,h:420,fields:[]}:{})});
+ async function apply(ops){
+  const refs=new Map();let done=0;const real=id=>refs.get(id)||id,at=board;
+  // primero lo que se crea (las zonas después, para rodear lo nuevo) y al final los procesos internos
+  const peso=o=>o.op==='crear'?(o.kind==='zona'?1:0):o.op==='proceso'?3:2;
+  const enOrden=[...ops].sort((a,b)=>peso(a)-peso(b));
+  for(const o of enOrden.filter(o=>o.op!=='proceso')){
    if(o.op==='crear'){const id=uid(),base=nodes.get(real(o.cerca))||[...nodes.values()].filter(isCard).sort((a,b)=>b.x-a.x)[0];
-    const kind=KINDS().includes(o.kind)?o.kind:'paso';const p=freeSpot(base?base.x+300:120,base?base.y:140);
-    const n={kind,title:'',notes:'',owner:'',tags:[],checks:[],x:p.x,y:p.y,...(isCard({kind})?{status:'pend',fields:[]}:{}),...(kind==='accion'?{trigger:'',system:'',mode:'auto',stage:'propuesta'}:{})};
-    fill(n,{...o,kind:undefined});nodes.set(id,n);if(o.ref)refs.set(o.ref,id);saveNode(id,0);done++}
-   else if(o.op==='editar'){const n=nodes.get(o.id);if(n&&n.kind!=='tarea'){fill(n,o);saveNode(o.id,0);done++}}
+    const kind=[...KINDS(),'zona','tarea'].includes(o.kind)?o.kind:'paso';let n;
+    if(kind==='zona'){const K=lista(o.contiene).map(real).filter(k=>nodes.has(k));
+     if(K.length){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const k of K){const m=nodes.get(k),h=nodeEls.get(k)?.offsetHeight||120;a=Math.min(a,m.x);b=Math.min(b,m.y);c=Math.max(c,m.x+nw(m));d=Math.max(d,m.y+h)}n=nuevo(kind,a-40,b-80);n.w=c-a+80;n.h=d-b+120}
+     else n=nuevo(kind,base?base.x+340:120,base?base.y-80:100)}
+    else{const p=freeSpot(base?base.x+(kind==='tarea'?0:300):120,base?base.y+(kind==='tarea'?200:0):140);n=nuevo(kind,p.x,p.y)}
+    fill(n,{...o,kind:undefined});if(kind==='tarea')tasks.set(id,n);nodes.set(id,n);if(o.ref)refs.set(o.ref,id);saveNode(id,0);done++}
+   else if(o.op==='editar'){const n=nodes.get(real(o.id));if(n){fill(n,o);saveNode(real(o.id),0);done++}}
    else if(o.op==='flecha'){const a=real(o.from),b=real(o.to);if(nodes.has(a)&&nodes.has(b)){const ya=[...edges].find(([,e])=>e.from===a&&e.to===b);
      if(ya){ya[1].label=String(o.label||'').slice(0,80);saveEdge(ya[0])}else link(a,b,String(o.label||'').slice(0,80),{fs:'auto',ts:'auto'});done++}}
    else if(o.op==='borrarFlecha'){if(edges.has(o.id)){edges.delete(o.id);delDoc('edges',o.id);done++}}
-   else if(o.op==='borrar'){const n=nodes.get(o.id);if(n&&n.kind!=='tarea'){for(const[eid,e]of [...edges])if(e.from===o.id||e.to===o.id){edges.delete(eid);delDoc('edges',eid)}
-     clearTimeout(timers.get(o.id));timers.delete(o.id);pend.delete(o.id);nodes.delete(o.id);delDoc('nodes',o.id);if(sel===o.id)select(null);done++}}
+   else if(o.op==='borrar'){const n=nodes.get(o.id);if(n){for(const[eid,e]of [...edges])if(e.from===o.id||e.to===o.id){edges.delete(eid);delDoc('edges',eid)}
+     clearTimeout(timers.get(o.id));timers.delete(o.id);pend.delete(o.id);nodes.delete(o.id);if(n.kind==='tarea'){tasks.delete(o.id);renderTasks()}DB.doc(npath(o.id,n)).delete().catch(fail);if(sel===o.id)select(null);done++}}
   }
-  bumpParent();renderAll();renderEdges();return done;
+  bumpParent();renderAll();renderEdges();
+  for(const o of enOrden.filter(o=>o.op==='proceso')){if(board!==at)break;if(await subProceso(real(o.id),o))done++}
+  renderTags();renderAll();return done;
+ }
+ async function subProceso(id,o){
+  const n=nodes.get(id),pasos=Array.isArray(o.pasos)?o.pasos.slice(0,40):[];
+  if(!n||!isCard(n)||!pasos.length||(n.child&&boards.has(n.child)))return false;
+  const cid=uid(),b={name:childName(n),at0:Date.now(),parent:{b:board,n:id}};boards.set(cid,b);
+  try{await DB.doc('boards/'+cid).set(b)}catch(e){fail(e);return false}
+  const ids=new Map(pasos.map((p,i)=>[p.ref||'p'+i,uid()]));
+  const F=(Array.isArray(o.flechas)?o.flechas:[]).filter(f=>ids.has(f.from)&&ids.has(f.to)&&f.from!==f.to);
+  // columnas según el orden del flujo; los caminos paralelos, uno debajo de otro
+  const col=new Map([...ids.keys()].map(k=>[k,0]));for(let i=0;i<ids.size;i++)for(const f of F)if(col.get(f.to)<=col.get(f.from)&&col.get(f.from)<ids.size-1)col.set(f.to,col.get(f.from)+1);
+  const filas={},nodos=[];let i=0;
+  for(const [ref,nid] of ids){const p=pasos[i++],c=col.get(ref),fila=filas[c]=(filas[c]??-1)+1;
+   const m=nuevo(CARDK.some(k=>k.id===p.kind)?p.kind:'paso',80+c*300,140+fila*190);fill(m,{...p,kind:undefined});stamp(m);nodos.push([nid,m])}
+  n.child=cid;n.childCount=nodos.length;saveNode(id,0);
+  await snapOnce(`boards/${cid}/nodes`);await snapOnce(`boards/${cid}/edges`);
+  try{for(const [nid,m] of nodos)await DB.doc(`boards/${cid}/nodes/${nid}`).set(JSON.parse(JSON.stringify(m)));
+   for(const f of F){const e={from:ids.get(f.from),to:ids.get(f.to),label:String(f.label||'').slice(0,80),fs:'auto',ts:'auto'};stamp(e);await DB.doc(`boards/${cid}/edges/${uid()}`).set(JSON.parse(JSON.stringify(e)))}}catch(e){fail(e);return false}
+  return true;
  }
 })();
 }
