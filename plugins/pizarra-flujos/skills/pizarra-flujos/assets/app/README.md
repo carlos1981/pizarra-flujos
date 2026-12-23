@@ -94,6 +94,10 @@ Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **P
 
 El botón **Claude** abre un chat sobre el flujo o sobre la tarjeta seleccionada. Usa el Claude Code de tu ordenador con tu cuenta (sin clave de API, gasta el límite de tu plan). Claude solo lee la carpeta del proyecto; los cambios los propone y los aplicas tú, y se deshacen con Ctrl+Z. Puede crear y editar tarjetas, notas, acciones, zonas, tareas, flechas, checklist, casos límite, equipos y el proceso interno de una tarjeta.
 
+### Actualizar
+
+Cuando hay una versión nueva, la pizarra lo avisa con un botón **Actualizar**. Descarga la versión de GitHub, guarda la anterior en `_anterior/` y se reinicia sola; tus flujos no se tocan.
+
 ### Avance de la implementación
 
 Si el proyecto tiene una especificación OpenSpec, al marcar tareas en `tasks.md` las tarjetas pasan solas de pendiente a en curso y a hecho, y muestran cuántas llevan (✓ 1/3). Solo en la app local.

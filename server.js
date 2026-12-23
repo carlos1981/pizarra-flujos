@@ -17,6 +17,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { exec } = require('node:child_process');
 const chat = require('./chat.js');
+const update = require('./update.js');
 
 // ---------- argumentos ----------
 const args = process.argv.slice(2);
@@ -297,6 +298,16 @@ const server = http.createServer(async (req, res) => {
     const P = url.pathname;
     // --- inicio y lista de flujos ---
     if (P === '/' || P === '/index.html') return serveApp(res, 'inicio.html', false);
+    // --- actualizar la app ---
+    if (P === '/actualizar.js') return send(res, 200, await fsp.readFile(path.join(APP, 'actualizar.js'), 'utf8'), 'text/javascript; charset=utf-8');
+    if (P === '/api/update') {
+      if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return send(res, 403, { error: 'no permitido' });
+      if (req.method === 'GET') return send(res, 200, await update.status());
+      if (req.method !== 'POST' || req.headers['x-pizarra'] !== '1') return send(res, 405, { error: 'método no permitido' });
+      const version = await update.apply();
+      res.on('finish', () => setTimeout(restart, 300));
+      return send(res, 200, { ok: true, version });
+    }
     if (P === '/api/projects' && req.method === 'GET') {
       const list = []; for (const p of scanProjects()) list.push(await summary(p));
       return send(res, 200, { root: ROOT, me: ME, projects: list });
@@ -387,6 +398,15 @@ const server = http.createServer(async (req, res) => {
     return send(res, 400, { error: String((e && e.message) || e) });
   }
 });
+
+// Tras actualizar: este proceso deja el puerto y se queda esperando al nuevo, en la misma ventana.
+function restart() {
+  const { port } = server.address();
+  const rest = args.filter((a, i) => a !== '--no-open' && a !== '--port' && args[i - 1] !== '--port');
+  server.close(); server.closeAllConnections();
+  const child = require('child_process').spawn(process.execPath, [__filename, ...rest, '--port', String(port), '--no-open'], { stdio: 'inherit' });
+  child.on('exit', (code) => process.exit(code || 0));
+}
 
 function listen(port, tries = 20) {
   server.once('error', (e) => { if (e.code === 'EADDRINUSE' && tries > 0) listen(port + 1, tries - 1); else { console.error(e.message); process.exit(1); } });

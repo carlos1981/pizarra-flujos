@@ -287,6 +287,12 @@ Claude puede copiar los datos en los dos sentidos:
 - Claude no escribe nada: devuelve un bloque ```cambios``` y lo aplica `index.html` al pulsar el botón, así entra en deshacer.
 - El código del panel va dentro del bloque principal del script de `index.html` (usa `$`, `nodes`, `saveNode`…).
 
+## Actualizaciones (3.17)
+
+- `update.js` mira la versión de `package.json` en `main` de GitHub (cada 6 h como mucho). `app/actualizar.js` pinta el aviso; al pulsar, se descarga el zip, se comprueba que arranca, se guarda la versión anterior en `_anterior/`, se sustituyen los archivos, se actualiza el plugin y el servidor se reinicia en la misma ventana.
+- **Publicar una actualización es subir a `main` con la versión cambiada en `package.json`.** Lo que llegue a `main` acaba ejecutándose en los ordenadores de quien pulse el botón: sube solo cosas probadas.
+- Nunca actualiza una copia con `.git`. Los datos van fuera de la carpeta de la app y no se tocan.
+
 ## Plugin, skills y distribución
 
 - **El repositorio es un marketplace de Claude Code.**

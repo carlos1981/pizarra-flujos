@@ -130,5 +130,7 @@
     async search() { return []; },
   });
 
+  addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = '/actualizar.js'; document.body.appendChild(s); });
+
   window.claude = Object.freeze({ use: async (name) => (name === 'db' ? db : name === 'user' ? user : null), local: true });
 })();

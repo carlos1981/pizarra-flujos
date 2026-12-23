@@ -15,7 +15,7 @@ import json, os, shutil, zipfile
 R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 PLUG = os.path.join(R, 'plugins', 'pizarra-flujos')
 SK = os.path.join(PLUG, 'skills')
-APP_FILES = ['server.js', 'chat.js', 'package.json', 'README.md', 'CLAUDE.md', 'LEEME.txt', 'INSTALAR.cmd', 'abrir-pizarra.cmd',
+APP_FILES = ['server.js', 'chat.js', 'update.js', 'package.json', 'README.md', 'CLAUDE.md', 'LEEME.txt', 'INSTALAR.cmd', 'abrir-pizarra.cmd',
              'iniciar-pizarra.vbs', 'crear-acceso-directo.vbs', 'pizarra.ico', 'pizarra.png', 'apariencia.ejemplo.json', '.gitignore']
 APP_DIRS = ['app', 'herramientas', 'plantilla-proyecto']
 

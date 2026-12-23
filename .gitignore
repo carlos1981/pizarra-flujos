@@ -1,6 +1,8 @@
 # Configuración propia de cada instalación
 proyectos.json
 apariencia.json
+# copia de la versión anterior tras actualizar
+_anterior/
 
 # Datos de proyectos (viven fuera de esta carpeta, pero por si acaso)
 pizarra/
