@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 
 const SECRETS = ['.env*', '*.pem', '*.key', '*.pfx', '*.p12', '*credentials*', '*secret*', 'id_rsa*', 'id_ed25519*'];
 const TIMEOUT_MS = 5 * 60 * 1000;
@@ -81,6 +81,38 @@ function boardContext(boardName, nodes, edges, selected, tasks = [], teams = [])
     (selected ? `La persona tiene seleccionado el elemento con id ${selected}.\n` : 'No hay ningún elemento seleccionado.\n');
 }
 
+// siempre la cuenta de la persona, nunca una clave
+function cleanEnv() { const env = { ...process.env }; delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; return env; }
+
+// false solo si Claude dice que no hay sesión; ante la duda, true (ya fallará al preguntar, con el mismo botón)
+function loggedIn() {
+  const bin = findClaude();
+  if (!bin) return Promise.resolve(false);
+  return new Promise((res) => execFile(bin, ['auth', 'status'], { env: cleanEnv(), windowsHide: true, timeout: 15000 }, (e, out) => {
+    try { res(JSON.parse(out).loggedIn !== false); } catch { res(true); }
+  }));
+}
+
+// Inicio de sesión desde la pizarra: Claude abre el navegador. Si allí aparece un código, se le pasa por aquí.
+let acceso = null; // { child, url, error, done }
+async function login(step, code) {
+  if (step === 'start' && (!acceso || acceso.done)) {
+    const bin = findClaude();
+    if (!bin) throw new Error('No encuentro Claude Code en este ordenador.');
+    const a = acceso = { child: spawn(bin, ['auth', 'login', '--claudeai'], { env: cleanEnv(), windowsHide: true }), url: '', error: '', done: false };
+    let out = '';
+    const read = (d) => { out += d; const m = out.match(/https:\/\/\S+(?=\s)/); if (m) a.url = m[0]; };
+    a.child.stdout.on('data', read); a.child.stderr.on('data', read); a.child.stdin.on('error', () => {});
+    const timer = setTimeout(() => a.child.kill(), 10 * 60 * 1000);
+    a.child.on('error', (e) => { a.done = true; a.error = e.message; });
+    a.child.on('close', (c) => { a.done = true; clearTimeout(timer); if (c) a.error = 'No se ha completado el inicio de sesión. Si has pegado un código, cópialo entero y vuelve a probar.'; });
+    for (let i = 0; i < 40 && !a.url && !a.done; i++) await new Promise((r) => setTimeout(r, 200));
+  }
+  if (step === 'code' && acceso && !acceso.done && code) acceso.child.stdin.write(String(code).trim().slice(0, 500) + '\n');
+  const ok = !!acceso && acceso.done && (await loggedIn());
+  return { url: acceso ? acceso.url : '', pending: !!acceso && !acceso.done, loggedIn: ok, error: acceso && acceso.done && !ok ? acceso.error || 'No se ha completado el inicio de sesión.' : '' };
+}
+
 const busy = new Set(); // una pregunta a la vez por proyecto
 
 function ask({ dir, prompt, session, onClose }) {
@@ -90,7 +122,7 @@ function ask({ dir, prompt, session, onClose }) {
   const args = ['-p', '--output-format', 'json', '--tools', 'Read,Glob,Grep', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands',
     '--disallowedTools', SECRETS.map((s) => `Read(**/${s})`).join(','), '--system-prompt', SYSTEM];
   if (session && UUID.test(session)) args.push('--resume', session);
-  const env = { ...process.env }; delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; // siempre la cuenta de la persona, nunca una clave
+  const env = cleanEnv();
   busy.add(dir);
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { cwd: dir, env, windowsHide: true });
@@ -106,10 +138,10 @@ function ask({ dir, prompt, session, onClose }) {
       let j = null; try { j = JSON.parse(out); } catch { /* salida inesperada */ }
       if (j && !j.is_error && typeof j.result === 'string') return end(resolve, { text: j.result, session: j.session_id });
       const why = String((j && j.result) || err || out || 'sin respuesta').slice(0, 400);
-      end(reject, new Error(/log ?in|authenticat|api key|oauth/i.test(why) ? 'Falta iniciar sesión: vuelve a ejecutar INSTALAR.cmd y entra con tu cuenta de Claude.' : why));
+      end(reject, new Error(/log ?in|authenticat|api key|oauth/i.test(why) ? 'Falta iniciar sesión en Claude.' : why));
     });
     child.stdin.end(prompt);
   });
 }
 
-module.exports = { findClaude, ask, boardContext };
+module.exports = { findClaude, loggedIn, login, ask, boardContext };

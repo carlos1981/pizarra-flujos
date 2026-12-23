@@ -89,7 +89,7 @@ def main():
     nv = version_node()
     puerto, abierta = puerto_libre(a.puerto, dest)
     if nv < 18:
-        print('AVISO: falta Node.js 18 o posterior (https://nodejs.org). En Windows, INSTALAR.cmd ofrece instalarlo con winget.')
+        print('AVISO: falta Node.js 18 o posterior (https://nodejs.org). En Windows, Instalar.vbs ofrece instalarlo con winget.')
     else:
         print(f'Node.js {nv} encontrado.')
     if nv < 18:

@@ -17,6 +17,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { exec } = require('node:child_process');
 const chat = require('./chat.js');
+const skills = require('./skills.js');
 const update = require('./update.js');
 
 // ---------- argumentos ----------
@@ -372,9 +373,10 @@ const server = http.createServer(async (req, res) => {
         case 'chat': {
           // Arranca un proceso: solo desde esta misma página (ni otras webs ni nombres de red que apunten aquí).
           if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return send(res, 403, { error: 'no permitido' });
-          if (req.method === 'GET') return send(res, 200, { available: !!chat.findClaude() });
+          if (req.method === 'GET') return send(res, 200, { available: !!chat.findClaude(), loggedIn: await chat.loggedIn() });
           if (req.method !== 'POST' || req.headers['x-pizarra'] !== '1') return send(res, 405, { error: 'método no permitido' });
-          const { board, selected, message, session } = await body(req);
+          const { board, selected, message, session, login, code } = await body(req);
+          if (login) return send(res, 200, await chat.login(login, code));
           if (!String(message || '').trim()) throw new Error('escribe algo');
           const [b] = checkPath(String(board), false);
           const doc = await s.read(['boards', b]); if (!doc) throw new Error('no existe ese flujo');
@@ -431,4 +433,9 @@ function listen(port, tries = 20) {
     }
   });
 }
+// las copias instaladas mantienen al día las skills de Claude (quien usa git, usa el plugin)
+if (!process.env.PIZARRA_NO_SKILLS && !fs.existsSync(path.join(__dirname, '.git'))) {
+  try { skills.sync(); } catch (e) { console.warn('Aviso: no se han podido instalar las skills de Claude (' + e.message + ').'); }
+}
+
 listen(START_PORT);

@@ -44,12 +44,12 @@ Desde el chat, Claude puede:
 
 ### En Windows, con un doble clic
 
-Descarga el [zip](https://github.com/carlos1981/pizarra-flujos/archive/refs/heads/main.zip), extráelo y haz doble clic en `INSTALAR.cmd`: instala lo que falte (Node.js, Python), las skills y el icono del escritorio. Si tienes la app de escritorio de Claude y has entrado en su pestaña Code, usa ese Claude Code; si no, lo instala. Hace falta un plan Pro o superior.
+Descarga el [zip](https://github.com/carlos1981/pizarra-flujos/archive/refs/heads/main.zip), extráelo y haz doble clic en `Instalar.vbs`. Se abre una ventana que instala lo que falte (Node.js, Python, Claude Code), copia las skills a la carpeta de skills de Claude (sin comandos ni sesión iniciada) y crea el icono del escritorio. El inicio de sesión para el chat de la pizarra se hace con el botón **Conectar con Claude**. Hace falta un plan Pro o superior.
 
 ### 3. A mano
 
 1. Clona o descarga el repositorio dentro de la carpeta donde quieras guardar tus proyectos, por ejemplo `Documentos\Flujos\pizarra-flujos`.
-2. **Windows:** doble clic en `INSTALAR.cmd`. Si falta Node.js, ofrece instalarlo; crea el acceso directo «Pizarra de flujos»; y, si tienes Claude Code, ofrece instalar también el plugin.
+2. **Windows:** doble clic en `Instalar.vbs`. Instala lo que falte y crea el acceso directo «Pizarra de flujos».
 3. **Cualquier sistema:**
 
 ```bash
@@ -58,7 +58,7 @@ node server.js --root ~/Flujos --port 4747
 node server.js "/ruta/a/mi/proyecto"   # abre directamente ese proyecto
 ```
 
-Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **Python 3.8+**, solo con la biblioteca estándar; `INSTALAR.cmd` lo comprueba y ofrece instalarlo, y la skill hace lo mismo si falta.
+Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **Python 3.8+**, solo con la biblioteca estándar; el instalador lo comprueba y ofrece instalarlo, y la skill hace lo mismo si falta.
 
 ## Qué puedes hacer
 
@@ -151,7 +151,7 @@ pizarra-flujos/
 │   ├── empaquetar.py                    sincroniza la app y las skills y genera dist/
 │   └── importar.js
 ├── plantilla-proyecto/                  lanzador para abrir un proyecto concreto
-├── INSTALAR.cmd, crear-acceso-directo.vbs, iniciar-pizarra.vbs, abrir-pizarra.cmd
+├── Instalar.vbs, crear-acceso-directo.vbs, iniciar-pizarra.vbs, abrir-pizarra.cmd
 ├── docs/adr/                            decisiones de arquitectura (el porqué)
 └── CLAUDE.md                            arquitectura y reglas para trabajar en el código (el cómo)
 ```

@@ -2,12 +2,13 @@
 
 1. Descarga https://github.com/carlos1981/pizarra-flujos/archive/refs/heads/main.zip
 2. Clic derecho en el archivo > «Extraer todo».
-3. Abre la carpeta y haz doble clic en INSTALAR.cmd.
+3. Abre la carpeta y haz doble clic en «Instalar» (Instalar.vbs).
    - Si Windows avisa de que ha protegido tu equipo: «Más información» > «Ejecutar de todas formas».
-   - Te dice lo que falta (Node.js, Python) y lo instala. Si ya usas la pestaña Code de la app de Claude, usa ese Claude con una sola confirmación.
-   - La primera vez, inicia sesión con tu cuenta de Claude. Hace falta un plan Pro o superior.
-   - Deja el icono «Pizarra de flujos» en el escritorio y abre la pizarra.
+   - Se abre una ventana: pulsa «Instalar». Pone lo que falte (Node.js, Python, Claude Code), las skills de Claude
+     y el icono «Pizarra de flujos» en el escritorio. Si Windows pide permiso, acepta.
    - Desde Descargas, la copia a la carpeta «Flujos» de tu usuario; ahí se guardan tus proyectos.
+4. Cierra y vuelve a abrir la app de Claude para que vea las skills (pestaña Code).
+   El chat de dentro de la pizarra tiene un botón «Conectar con Claude» la primera vez. Hace falta un plan Pro o superior.
 
 CÓMO SE GUARDAN LOS DATOS
 Cada proyecto es una subcarpeta de «Flujos» con una carpeta «pizarra» dentro, en archivos .json.

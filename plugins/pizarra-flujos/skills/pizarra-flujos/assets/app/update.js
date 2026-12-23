@@ -50,7 +50,7 @@ async function apply() {
     if (!src) throw new Error('La descarga no contiene la pizarra.');
     const nueva = version(src);
     if (!newer(nueva, RUNNING)) throw new Error('No hay ninguna versión más nueva.');
-    for (const f of ['server.js', 'chat.js', 'update.js']) await run(process.execPath, ['--check', path.join(src, f)]); // no se instala algo que no arranca
+    for (const f of ['server.js', 'chat.js', 'update.js', 'skills.js']) if (fs.existsSync(path.join(src, f))) await run(process.execPath, ['--check', path.join(src, f)]); // no se instala algo que no arranca
     const bak = path.join(DIR, BACKUP);
     fs.rmSync(bak, { recursive: true, force: true }); fs.mkdirSync(bak);
     copy(DIR, bak, ['.git', BACKUP]);

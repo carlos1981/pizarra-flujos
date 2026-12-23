@@ -33,6 +33,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 #chat.min{bottom:auto;width:auto}#chat.min>:not(header),#chat.min #chNew{display:none}#chat.min header{border-bottom:none}
 #chat header .ic{width:34px;padding:0;font-size:18px;line-height:1}
 #chat header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}#chat header b{flex:1}
+#chLogin button{display:block;margin-top:8px}#chLogin a{display:block;margin-top:10px}#chLogin input{width:100%;box-sizing:border-box;margin-top:8px}
 #chMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .chm{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:8px 10px;max-width:92%}
 .chm.yo{align-self:flex-end;background:color-mix(in srgb,var(--mag) 14%,transparent)}
@@ -2280,7 +2281,7 @@ applyView();
  const btn=document.createElement('button');btn.id='chBtn';btn.textContent='Claude';btn.title='Hablar con Claude sobre este flujo';
  const box=document.createElement('aside');box.id='chat';box.setAttribute('aria-label','Chat con Claude');
  box.innerHTML='<header><b>Claude</b><button id="chNew">Empezar de cero</button><button id="chMin" class="ic" type="button"></button><button id="chClose" class="ic" type="button" title="Cerrar" aria-label="Cerrar">×</button></header><div id="chMsgs" aria-live="polite"></div><div id="chSel"></div><form id="chForm"><textarea id="chIn" rows="2" placeholder="Pregunta o pide un cambio…" aria-label="Tu mensaje"></textarea><button class="pri" id="chSend">Enviar</button></form>';
- fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.available)return;$('#simBtn').after(btn);$('#wrap').appendChild(box);wire();arranque()}).catch(()=>{});
+ fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.available)return;$('#simBtn').after(btn);$('#wrap').appendChild(box);wire();arranque();if(j.loggedIn===false)conectar()}).catch(()=>{});
  const elSel=()=>sel&&nodes.get(sel);
  const selName=()=>{const n=elSel();return n?(n.title||KN[n.kind]?.n||n.kind):''};
  function chSel(){const m=selName(),t=m?'Sobre: '+m:'Sobre todo el flujo · pulsa un nodo para preguntar por él';const e=$('#chSel');if(!e||e.textContent===t)return;e.textContent=t;e.title=t;e.classList.toggle('on',!!m);$('#chIn').placeholder=m?'Pregunta sobre este nodo…':'Pregunta o pide un cambio…'}
@@ -2313,8 +2314,32 @@ applyView();
    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Pizarra':'1'},signal:ctl.signal,body:JSON.stringify({board:at,selected:sel,message:msg,session:sessions[at]})});
    const j=await r.json();if(!r.ok)throw new Error(j.error||'No se ha podido preguntar');
    sessions[at]=j.session;answer(wait,j.text,at)}
-  catch(e){if(e.name==='AbortError')wait.remove();else{wait.textContent=e.message;wait.classList.add('err')}}
+  catch(e){if(e.name==='AbortError')wait.remove();else{wait.textContent=e.message;wait.classList.add('err');if(/iniciar sesión/i.test(e.message)){$('#chIn').value=msg;conectar()}}}
   ctl=null;$('#chSend').disabled=false;
+ }
+ // sin sesión: se entra desde aquí, en el navegador, sin terminal
+ async function acceso(login,code){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Pizarra':'1'},body:JSON.stringify({login,code})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'No se ha podido conectar');return j}
+ function conectar(){
+  if($('#chLogin'))return;
+  const d=say('ia','Para hablar conmigo aquí, conecta tu cuenta de Claude. Se abrirá el navegador.');d.id='chLogin';
+  const b=document.createElement('button');b.type='button';b.className='pri';b.textContent='Conectar con Claude';d.append(b);
+  const extra=document.createElement('div');d.append(extra);let t=null;
+  const fin=j=>{if(j.pending)return false;clearInterval(t);
+   if(j.loggedIn){d.textContent='Ya está conectado. Pregunta lo que quieras.';d.removeAttribute('id')}
+   else{extra.textContent=j.error;b.disabled=false;b.textContent='Volver a intentarlo'}
+   return true};
+  b.onclick=async()=>{b.disabled=true;b.textContent='Esperando al navegador…';extra.textContent='';clearInterval(t);
+   try{const j=await acceso('start');if(fin(j))return;
+    if(j.url){const a=document.createElement('a');a.href=j.url;a.target='_blank';a.rel='noopener';a.textContent='¿No se ha abierto? Pulsa aquí';
+     const i=document.createElement('input');i.placeholder='Si te da un código, pégalo aquí';i.setAttribute('aria-label','Código de acceso');
+     const ok=document.createElement('button');ok.type='button';ok.textContent='Enviar código';
+     ok.onclick=()=>{if(i.value.trim())acceso('code',i.value.trim()).catch(()=>{})};
+     i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok.click()}};
+     extra.append(a,i,ok)}
+    t=setInterval(async()=>{if(!d.isConnected)return clearInterval(t);try{fin(await acceso('status'))}catch(e){}},2000)}
+   catch(e){extra.textContent=e.message;b.disabled=false;b.textContent='Volver a intentarlo'}};
  }
  const KINDS=()=>[...CARDK.map(k=>k.id),'nota','accion'];
  const lista=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,300)):[];

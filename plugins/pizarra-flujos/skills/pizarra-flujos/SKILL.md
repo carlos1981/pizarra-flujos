@@ -58,7 +58,7 @@ Esta skill trae la app completa en `assets/app/`, así que no hace falta el repo
      ```
    - `--dest` es la carpeta donde vivirán los proyectos, por ejemplo `~/Flujos` o `Documentos\Flujos`. La app queda en `<dest>/pizarra-flujos`.
    - Si ya estaba instalada, el script la actualiza sin tocar los proyectos.
-   - En Windows el script crea solo el acceso directo; la persona no tiene que ejecutar `INSTALAR.cmd`. Si falta Node.js, instálalo tú con su permiso (`winget install -e --id OpenJS.NodeJS.LTS`).
+   - En Windows el script crea solo el acceso directo; la persona no tiene que ejecutar `Instalar.vbs`. Si falta Node.js, instálalo tú con su permiso (`winget install -e --id OpenJS.NodeJS.LTS`).
    - Cuando la app esté instalada, dibuja normalmente: con `pizarra_build.py --project "<dest>/<Proyecto>" --new`.
    - Si la persona trabaja en Claude por chat con su ordenador conectado y `device_bash` no tiene Python, copia `assets/app/` a la carpeta con las herramientas del puente.
 2. **Sin acceso a su ordenador: una pizarra compartida nueva.**

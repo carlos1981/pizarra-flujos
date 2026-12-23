@@ -22,3 +22,7 @@ Se quiere pasar el repo a otra persona y que, con lo mínimo, tenga las skills d
 - La skill pesa unos 170 KB por llevar la app.
 - Hay que ejecutar `empaquetar.py` antes de cada commit; está indicado en el README y en `CLAUDE.md`.
 - Los `.cmd` llevan CRLF (`.gitattributes`); si no, `cmd` falla con los `goto`. Los `.vbs` son UTF-16 y git los trata como binarios: convertirles los finales de línea los corrompe.
+
+## Cambio en 3.19
+
+Para quien instala desde el zip, `Instalar.vbs` copia las skills directamente a `~/.claude/skills` (sin comandos ni sesión). El plugin sigue siendo la vía para quien usa Claude Code o git.

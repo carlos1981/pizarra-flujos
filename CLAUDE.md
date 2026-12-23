@@ -88,7 +88,7 @@ Claude puede copiar los datos en los dos sentidos:
 - La exportación recorre la pizarra raíz y todas sus subpizarras (`snapOnce` lee cada colección una vez). Incluye el glosario de la raíz, las tareas de esas pizarras y **todos** los equipos y personas.
 - La importación filtra las rutas a `boards|tasks|teams|people` (y `boards/*/nodes|edges|glossary`). Modo «solo lo que falte» (comprueba qué existe por colección) o «actualizar» (sobrescribe). No borra nunca.
 - La descarga en el artefacto usa la capacidad `downloads` (`claude.use('downloads').save`). En local (`window.claude.local`) usa un enlace con un Blob.
-- Paquete para otras personas: carpeta `Flujos/` con `LEEME.txt` y `pizarra-flujos/` (sin `index.vN.html` ni datos). `INSTALAR.cmd` comprueba Node ≥ 18 (ofrece `winget install OpenJS.NodeJS.LTS`), ejecuta `crear-acceso-directo.vbs` y abre `iniciar-pizarra.vbs`.
+- Paquete para otras personas: carpeta `Flujos/` con `LEEME.txt` y `pizarra-flujos/` (sin `index.vN.html` ni datos). `Instalar.vbs` abre el instalador con ventana (ver «Instalador, skills y sesión»).
 
 ## Deshacer / rehacer y barras de desplazamiento (2.7)
 
@@ -308,4 +308,12 @@ Claude puede copiar los datos en los dos sentidos:
 - **Fuente única.** La app y `herramientas/pizarra_build.py` se editan en la raíz. `herramientas/empaquetar.py` los copia dentro de la skill, pone la versión de `package.json` en `plugin.json` y `marketplace.json`, y genera `dist/*.skill`.
   - Ejecútalo antes de cada commit.
   - Después, comprueba el plugin con `claude plugin validate .`.
-- **Finales de línea:** `INSTALAR.cmd` y los `.vbs` llevan CRLF (`.gitattributes`). Si se guardan solo con LF, `cmd` puede no encontrar las etiquetas `goto`.
+- **Finales de línea:** los `.cmd` y los `.vbs` llevan CRLF (`.gitattributes`). Si se guardan solo con LF, `cmd` puede no encontrar las etiquetas `goto`.
+
+## Instalador, skills y sesión (3.19)
+
+- `Instalar.vbs` abre `instalador/instalar.ps1` (WinForms, PowerShell 5.1, UTF-8 con BOM) sin consola. `PIZARRA_PRUEBA=1` es un ensayo; `PIZARRA_CAPTURA=x.png` instala sin pulsar y guarda una foto (solo pruebas). Registro en `%TEMP%\pizarra-instalacion.log`.
+- Al terminar, el enlace «Usarlo también en el chat de Claude» señala `dist/*.skill` y explica cómo subirlas a mano (no se puede automatizar).
+- `skills.js` copia `plugins/pizarra-flujos/skills/*` a `~/.claude/skills` y las marca con `.pizarra-instalada`; una skill sin marca es de la persona y no se toca. El servidor lo repite al arrancar si la copia no tiene `.git` (así se actualizan). Si ya está el plugin, no copia nada.
+- Para probar sin tocar lo propio: `PIZARRA_SKILLS_DIR`, `PIZARRA_NO_SKILLS`, `CLAUDE_CONFIG_DIR`.
+- El chat pide sesión con `claude auth login` desde la pizarra (`chat.login`, `POST …/chat {login:start|status|code}`).
