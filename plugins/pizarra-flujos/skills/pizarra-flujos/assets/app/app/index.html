@@ -1557,7 +1557,7 @@ const SVGNS='http://www.w3.org/2000/svg';const plg=document.createElementNS(SVGN
 const SPEEDS=[.5,1,2,4];
 // Clases de ejecución/simulación para cada elemento (se añaden en renderNode)
 const playCls=id=>{const n=nodes.get(id);
- if(P&&P.board===board){if(id===P.id)return' pl-cur';if(P.seen.has(P.board+'/'+id))return' pl-seen';if(P.id&&isPin(n)&&linked(P.id).some(l=>l[1]===id))return' pl-who';return''}
+ if(P&&P.board===board){if(id===P.id||P.also.includes(id))return' pl-cur';if(P.seen.has(P.board+'/'+id))return' pl-seen';if(P.id&&isPin(n)&&linked(P.id).some(l=>l[1]===id))return' pl-who';return''}
  if(SIM&&SIM.board===board&&!isZone(n)){if(isPin(n))return'';return SIM.nv.has(id)?' sim-yes':' sim-no'}return''};
 // Caminos: ver isPath(). Inicio: roots().
 // Flechas por las que sigue un paso. Si un paso no tiene salida y está dentro de una caja con flecha de salida, sigue por la de la caja (la más pequeña que la tenga).
@@ -1578,51 +1578,72 @@ const stepMs=()=>1700/P.speed,travelMs=()=>650/P.speed;
 const emax=e=>Math.max(1,+(e.loop&&e.loop.max)||3),zmax=z=>Math.max(1,+(z.loop&&z.loop.max)||3);
 const loopZones=id=>[...nodes].filter(([,z])=>isZone(z)&&z.loop&&inside(z,id));
 // Opciones desde el paso actual: flechas de camino (con su contador si son bucle) y «otra vuelta» de las zonas-bucle cuando se va a salir de ellas.
-function plChoices(){const id=P.id,O=outs(id),C=[];
+function plChoices(id=P.id){const O=outs(id),C=[];
  for(const[eid,e]of O){if(e.loop){const k=P.lc[eid]||0;C.push({t:'e',eid,to:e.to,e,loop:true,k,max:emax(e),off:k>=emax(e)})}else C.push({t:'e',eid,to:e.to,e})}
  for(const[zid,z]of loopZones(id)){const zi=P.zin[zid];if(!zi)continue;const exits=!O.length||O.some(([,e])=>!inside(z,e.to));if(!exits)continue;
   C.push({t:'z',zid,z,to:zi.entry,k:zi.n,max:zmax(z),off:zi.n>=zmax(z)})}
  return C}
 // ---- tiempos ----
 const totalMin=()=>P.hist.reduce((a,h)=>a+(h.dt||0),0)+(P.id?durMin(nodes.get(P.id)?.dur):0);
-async function plGo(b,id){if(!P)return;clearTimeout(P.t);if(b!==board){P.nav=true;openBoard(b);await waitLoaded();P.nav=false}if(!P)return;P.board=b;if(id&&isZone(nodes.get(id))){const en=zoneEntry(id);if(en)id=en}P.id=id;
- if(id){for(const zid of Object.keys(P.zin)){const z=nodes.get(zid);if(!z||!inside(z,id))delete P.zin[zid]}for(const[zid]of loopZones(id))if(!P.zin[zid])P.zin[zid]={entry:id,n:1};
-  P.seen.add(b+'/'+id);select(null);requestAnimationFrame(()=>plCenter(id))}renderAll();plRender();plSchedule()}
+// Ramas en paralelo: de un paso que no es decisión salen todas sus flechas a la vez. Solo se elige en las decisiones (y en los bucles).
+// P.id es el paso que muestra el panel; P.also, los demás que están en marcha.
+const avail=id=>plChoices(id).filter(c=>!c.off);
+const asks=(id,av)=>av.length>1&&(nodes.get(id)?.kind==='decision'||av.some(c=>c.loop||c.t==='z'));
+const movable=id=>{const av=avail(id);return av.length>0&&!asks(id,av)&&av.every(c=>c.t==='e')};
+const tokens=()=>P.id?[P.id,...P.also]:[];
+const conProceso=id=>{const n=nodes.get(id);return !!(n?.child&&boards.has(n.child)&&!P.entered.has(P.board+'/'+id))};
+async function plGo(b,id){if(!P)return;clearTimeout(P.t);let T=(Array.isArray(id)?id:[id]).filter(Boolean);if(b!==board){P.nav=true;openBoard(b);await waitLoaded();P.nav=false}if(!P)return;P.board=b;T=[...new Set(T.map(x=>isZone(nodes.get(x))&&zoneEntry(x)||x))];
+ if(T.length){for(const zid of Object.keys(P.zin)){const z=nodes.get(zid);if(!z||!T.some(x=>inside(z,x)))delete P.zin[zid]}for(const x of T)for(const[zid]of loopZones(x))if(!P.zin[zid])P.zin[zid]={entry:x,n:1};
+  for(const x of T){P.seen.add(b+'/'+x);P.hecho.add(b+'/'+x)}
+  // manda el que hay que decidir; si no, el que tiene un proceso por abrir
+  P.id=null;P.also=[];const foco=T.find(x=>asks(x,avail(x)))||(P.sub&&T.find(conProceso))||T[0];P.id=foco;P.also=T.filter(x=>x!==foco);select(null);requestAnimationFrame(()=>plCenter(foco))}
+ else{P.id=null;P.also=[]}renderAll();plRender();plSchedule()}
 // Centra el paso un poco por encima del panel (con un movimiento suave) y acerca la vista si está muy alejada.
 function plCenter(id){const n=nodes.get(id);if(!n)return;const r=cv.getBoundingClientRect();if(view.k<.75)view.k=.9;const h=nodeEls.get(id)?.offsetHeight||100;
  world.style.transition='transform .45s ease';clearTimeout(plCenter.t);plCenter.t=setTimeout(()=>{world.style.transition=''},500);
- view.x=r.width/2-(n.x+nw(n)/2)*view.k;view.y=Math.max(20,r.height*.3-h*view.k/2)-n.y*view.k;applyView()}
-function plTake(c){if(!P||!c||c.off)return;if(c.t==='z')plZloop(c.zid);else plStep(c.eid,c.to)}
-// Modo automático: avanza solo cuando hay un único camino; se para en las decisiones (y en los bucles, salvo que ya no queden vueltas) y al final.
+ const T=(P?tokens():[id]).map(x=>nodes.get(x)).filter(Boolean),mid=f=>T.length?(Math.min(...T.map(f))+Math.max(...T.map(f)))/2:f(n);
+ view.x=r.width/2-mid(m=>m.x+nw(m)/2)*view.k;view.y=Math.max(20,r.height*.3-h*view.k/2)-mid(m=>m.y)*view.k;applyView()}
+// Modo automático: avanza solo; se para en las decisiones (y en los bucles, salvo que ya no queden vueltas) y al final.
 function plSchedule(){if(!P)return;clearTimeout(P.t);P.next=null;if(!P.auto||!P.id||P.moving){plBar();return}
- const n=nodes.get(P.id),C=plChoices(),av=C.filter(c=>!c.off),key=P.board+'/'+P.id;
- if(P.sub&&n?.child&&boards.has(n.child)&&!P.entered.has(key))P.next=()=>{P.entered.add(key);plEnter()};
- else if(av.length===1&&av[0].t!=='z')P.next=()=>plTake(av[0]);
- else if(av.length&&av.every(c=>c.t==='z')){plBar();return}
- else if(!av.length&&P.stack.length)P.next=()=>plExit();
- else if(!av.length){P.auto=false;P.ended=true;plRender();return}
+ const av=avail(P.id);
+ if(P.sub&&conProceso(P.id))P.next=()=>{P.entered.add(P.board+'/'+P.id);plEnter()};
+ else if(asks(P.id,av)){plBar();return}
+ else if(tokens().some(movable))P.next=()=>plNext();
+ else if(tokens().some(x=>avail(x).length)){plBar();return}
+ else if(P.stack.length)P.next=()=>plExit();
+ else{P.auto=false;P.ended=true;plRender();return}
  if(P.next){P.t=setTimeout(()=>{const f=P&&P.next;if(f&&P.auto)f()},stepMs())}plBar()}
 function plBar(){const b=plEl.querySelector('.pbar i');if(!b)return;b.style.transition='none';b.style.width='0';if(P&&P.auto&&P.next){void b.offsetWidth;b.style.transition=`width ${stepMs()}ms linear`;b.style.width='100%'}}
-function newRun(){return{hist:[],stack:[],seen:new Set(),eds:new Set(),entered:new Set(),lc:{},zin:{},ended:false}}
+function newRun(){return{also:[],hecho:new Set(),forked:false,hist:[],stack:[],seen:new Set(),eds:new Set(),entered:new Set(),lc:{},zin:{},ended:false}}
 function startPlay(from){if(!board)return;clearSim(true);closeDrawer();clearMsel();
  P=Object.assign({board,id:null,auto:true,speed:+(ls.get('fb-plspeed')||1)||1,sub:!!ls.get('fb-plsub'),t:null},newRun());
  cv.classList.add('playing');$('#playBtn').classList.add('on');
  const s=from&&steppable(nodes.get(from))?from:sel&&steppable(nodes.get(sel))?sel:null;const R=roots();
  if(s)plGo(board,s);else if(R.length)plGo(board,R[0][0]);else{renderAll();plRender()}}
 function stopPlay(){if(!P)return;clearTimeout(P.t);P=null;plg.innerHTML='';cv.classList.remove('playing');$('#playBtn').classList.remove('on');plEl.style.display='none';renderAll()}
-const snap=eid=>({board:P.board,id:P.id,stack:P.stack.map(f=>({...f})),eid,lc:{...P.lc},zin:JSON.parse(JSON.stringify(P.zin)),dt:P.id?durMin(nodes.get(P.id)?.dur):0});
-// Un punto recorre la flecha y, al llegar, se pasa al siguiente paso.
-function plStep(eid,to){if(!P||P.moving)return;clearTimeout(P.t);P.hist.push(snap(eid));P.ended=false;const e=edges.get(eid);if(e&&e.loop)P.lc[eid]=(P.lc[eid]||0)+1;if(eid)P.eds.add(eid);renderEdges();
- const g=e&&geo(e);if(!g){plGo(P.board,to);return}
- P.moving=true;plRender();const c=document.createElementNS(SVGNS,'circle');c.setAttribute('r','7');c.setAttribute('class','pdot');
- const am=document.createElementNS(SVGNS,'animateMotion');am.setAttribute('dur',travelMs()+'ms');am.setAttribute('path',g.d);am.setAttribute('fill','freeze');am.setAttribute('begin','indefinite');
- c.appendChild(am);plg.appendChild(c);try{am.beginElement()}catch(er){}
- setTimeout(()=>{c.remove();if(!P)return;P.moving=false;plGo(P.board,to)},travelMs())}
-function plZloop(zid){const zi=P.zin[zid];if(!zi)return;P.hist.push(snap());P.ended=false;zi.n++;const entry=zi.entry;plGo(P.board,entry)}
-async function plEnter(){if(!P)return;const n=nodes.get(P.id);if(!n?.child||!boards.has(n.child))return;clearTimeout(P.t);P.entered.add(P.board+'/'+P.id);P.hist.push(snap());P.stack.push({board:P.board,id:P.id});
+const snap=eids=>({seen:[...P.seen],hecho:[...P.hecho],forked:P.forked,board:P.board,id:P.id,also:[...P.also],stack:P.stack.map(f=>({...f})),eids:eids||[],lc:{...P.lc},zin:JSON.parse(JSON.stringify(P.zin)),dt:P.id?durMin(nodes.get(P.id)?.dur):0});
+// Un paso de la ejecución: todo lo que puede avanzar, avanza a la vez (con un punto por flecha). `elegido` es el camino decidido en el paso del panel.
+function plNext(elegido){if(!P||P.moving||!P.id||elegido&&elegido.off)return;const moves=[],stay=[];
+ for(const t of tokens()){if(elegido&&t===P.id)moves.push(elegido);else if(movable(t))moves.push(...avail(t));else if(avail(t).length)stay.push(t)}
+ if(!moves.length)return;clearTimeout(P.t); P.hist.push(snap(moves.map(m=>m.eid).filter(Boolean)));P.ended=false;
+ if(tokens().length>1||moves.length>1)P.forked=true;
+ // otra vuelta de un bucle: todo vuelve a poder hacerse
+ if(moves.some(m=>m.t==='z'||m.e.loop)){P.hecho=new Set();P.forked=false}
+ const to=[],repetidos=[];
+ for(const m of moves){let d=m.to;if(isZone(nodes.get(d)))d=zoneEntry(d)||d;
+  if(m.t==='z')P.zin[m.zid].n++;else{if(m.e.loop)P.lc[m.eid]=(P.lc[m.eid]||0)+1;P.eds.add(m.eid)}
+  // dos ramas que se juntan no repiten lo que ya se ha hecho
+  (P.forked&&m.t==='e'&&!m.e.loop&&P.hecho.has(P.board+'/'+d)?repetidos:to).push(d)}
+ to.push(...stay);if(!to.length)to.push(repetidos[repetidos.length-1]);renderEdges();
+ const G=moves.map(m=>m.t==='e'&&geo(m.e)).filter(Boolean);if(!G.length){plGo(P.board,to);return}
+ P.moving=true;plRender();const dots=G.map(g=>{const c=document.createElementNS(SVGNS,'circle');c.setAttribute('r','7');c.setAttribute('class','pdot');
+  const am=document.createElementNS(SVGNS,'animateMotion');am.setAttribute('dur',travelMs()+'ms');am.setAttribute('path',g.d);am.setAttribute('fill','freeze');am.setAttribute('begin','indefinite');
+  c.appendChild(am);plg.appendChild(c);try{am.beginElement()}catch(er){}return c});
+ setTimeout(()=>{dots.forEach(c=>c.remove());if(!P)return;P.moving=false;plGo(P.board,to)},travelMs())}
+async function plEnter(){if(!P)return;const n=nodes.get(P.id);if(!n?.child||!boards.has(n.child))return;clearTimeout(P.t);P.entered.add(P.board+'/'+P.id);P.hist.push(snap());P.stack.push({board:P.board,id:P.id,also:P.also});P.also=[];
  P.nav=true;openBoard(n.child);await waitLoaded();if(!P)return;P.nav=false;P.board=board;P.zin={};const R=roots();if(R.length)plGo(board,R[0][0]);else{P.id=null;renderAll();plRender()}}
-function plExit(){if(!P||!P.stack.length)return;P.hist.push(snap());const f=P.stack.pop();P.zin={};plGo(f.board,f.id)}
-function plBack(){const h=P.hist.pop();if(!h)return;P.auto=false;P.ended=false;if(h.eid)P.eds.delete(h.eid);P.stack=h.stack;P.lc=h.lc||{};const zin=h.zin||{};plGo(h.board,h.id).then(()=>{if(P){P.zin=zin;plRender()}})}
+function plExit(){if(!P||!P.stack.length)return;P.hist.push(snap());const f=P.stack.pop();P.zin={};plGo(f.board,[f.id,...(f.also||[])])}
+function plBack(){const h=P.hist.pop();if(!h)return;P.auto=false;P.ended=false;for(const x of h.eids)P.eds.delete(x);P.seen=new Set(h.seen);P.hecho=new Set(h.hecho);P.forked=h.forked;P.stack=h.stack;P.lc=h.lc||{};const zin=h.zin||{};plGo(h.board,[h.id,...h.also]).then(()=>{if(P){P.zin=zin;plRender()}})}
 function plToggle(){if(!P)return;if(P.ended){stopPlay();startPlay();return}P.auto=!P.auto;plRender();plSchedule()}
 function plRender(){if(!P){plEl.style.display='none';return}plEl.style.display='block';plEl.classList.remove('sim');const nm=b=>esc(boards.get(b)?.name||'Proceso');
  const path=[...P.stack.map(f=>f.board),P.board].map(nm).join(' › ');
@@ -1637,13 +1658,15 @@ function plRender(){if(!P){plEl.style.display='none';return}plEl.style.display='
   if(AV.length)h+=`<div class="pav2">${AV.map(([,,o])=>{const v=PINK(o);return`<div class="pa-${v.id}"><i class="pgi" style="background:${v.c};color:${v.t}">${v.g}</i><span><b>${esc(v.id==='aviso'?'Aviso':'Pendiente de decidir')}</b>${o.title&&o.title!==v.d?': '+esc(o.title):''}${o.notes?` — ${esc(String(o.notes).slice(0,140))}`:''}${o.owner&&v.id==='pendiente'?` <em>(decide ${esc(o.owner)})</em>`:''}</span></div>`}).join('')}</div>`;
   if(n.notes)h+=`<div class="pd">${linkify(n.notes,P.id)}</div>`;
   if(L.length)h+=`<div class="pl2">${L.slice(0,4).map(([,,o])=>`<div><b>${lkind(o)}</b> ${esc(lname(o))}</div>`).join('')}</div>`;
-  const dec=C.filter(c=>!c.off).length>1||C.some(c=>c.t==='z'&&!c.off);h+=`<div class="pq${dec?' wait':''}">${C.length?dec?(n.kind==='decision'?esc(n.title)+' · elige el camino':'Elige el camino'):'Siguiente':P.stack.length?'Fin de este proceso':'Fin del recorrido'}</div><div class="pc">`;
+  if(P.also.length)h+=`<div class="pm"><b>A la vez:</b> ${P.also.map(x=>esc(lname(nodes.get(x)))).join(' · ')}</div>`;
+  const av=C.filter(c=>!c.off),dec=asks(P.id,av)||C.some(c=>c.t==='z'&&!c.off),fork=!dec&&tokens().flatMap(x=>movable(x)?avail(x):[]);h+=`<div class="pq${dec?' wait':''}">${C.length?dec?(n.kind==='decision'?esc(n.title)+' · elige el camino':'Elige el camino'):fork.length>1?'Siguiente, todo a la vez':'Siguiente':P.stack.length?'Fin de este proceso':'Fin del recorrido'}</div><div class="pc">`;
   const vt=c=>c.off?'sin más vueltas: máximo alcanzado':`vuelta ${c.k+1} de ${c.max}`;
-  h+=C.map((c,i)=>{const key=dec?i+1:'↵',pri=!dec&&!c.off?' pri':'';
+  h+=fork&&fork.length>1?`<button data-p="all" class="pri"${P.moving?' disabled':''}><kbd>↵</kbd><span>→ ${fork.map(c=>esc(lname(nodes.get(c.to)))).join(' + ')}</span></button>`:C.map((c,i)=>{const key=dec?i+1:'↵',pri=!dec&&!c.off?' pri':'';
    if(c.t==='z')return`<button data-p="zl" data-z="${esc(c.zid)}" class="lpb${pri}"${c.off||P.moving?' disabled':''}><kbd>${key}</kbd><span>↻ <b>Otra vuelta</b> de «${esc(c.z.title||'bucle')}»${c.z.loop.until?` · hasta ${esc(c.z.loop.until)}`:''} <small>(${vt(c)})</small></span></button>`;
    const e=c.e,t=nodes.get(c.to);return`<button data-p="go" data-e="${esc(c.eid)}" data-id="${esc(c.to)}" class="${c.loop?'lpb':''}${pri}"${c.off||P.moving?' disabled':''}><kbd>${key}</kbd><span>${c.loop?'↻ ':''}${e.label?`<b>${esc(e.label)}</b> → `:''}${esc(lname(t))}${c.loop?` <small>(${vt(c)}${e.loop.until?` · hasta ${esc(e.loop.until)}`:''})</small>`:''}</span></button>`}).join('');
+  if(!C.length&&fork&&fork.length===1)h+=`<button data-p="all" class="pri"><kbd>↵</kbd><span>→ ${esc(lname(nodes.get(fork[0].to)))}</span></button>`;
   if(n.child&&boards.has(n.child))h+=`<button data-p="enter"><kbd>E</kbd>Entrar en su proceso${n.childCount?` (${n.childCount})`:''}</button>`;
-  if(!C.some(c=>!c.off)&&P.stack.length)h+=`<button data-p="exit" class="pri"><kbd>↵</kbd>Volver a «${nm(P.stack[P.stack.length-1].board)}» y seguir</button>`;
+  if(!tokens().some(x=>avail(x).length)&&P.stack.length)h+=`<button data-p="exit" class="pri"><kbd>↵</kbd>Volver a «${nm(P.stack[P.stack.length-1].board)}» y seguir</button>`;
   h+='</div>'}
  const vueltas=Object.values(P.lc).reduce((a,b)=>a+b,0)+Object.values(P.zin).reduce((a,z)=>a+z.n-1,0),tm=totalMin();
  h+=`<div class="pf"><button data-p="back"${P.hist.length?'':' disabled'}>‹ Anterior</button>${P.id&&roots().length>1?'<button data-p="pick" title="Elegir otro punto de inicio">Empezar en otro punto</button>':''}<span>${P.seen.size} paso${P.seen.size===1?'':'s'}${vueltas?` · ↻ ${vueltas} vuelta${vueltas>1?'s':''}`:''}${tm?` · ⏱ ${fmtDur(tm)} acumulado`:''}${P.ended?' · terminado':''}</span></div>`;
@@ -1653,7 +1676,7 @@ plEl.addEventListener('click',e=>{const nr=e.target.closest('.nref');if(nr){goRe
  if(!P)return;
  if(a==='sub'){P.sub=b.checked;ls.set('fb-plsub',P.sub);plSchedule();return}
  if(a==='stop')stopPlay();else if(a==='toggle')plToggle();else if(a==='speed'){P.speed=SPEEDS[(SPEEDS.indexOf(P.speed)+1)%SPEEDS.length];ls.set('fb-plspeed',P.speed);plRender();plSchedule()}
- else if(a==='start')plGo(board,b.dataset.id);else if(a==='go')plStep(b.dataset.e,b.dataset.id);else if(a==='zl')plZloop(b.dataset.z);else if(a==='enter')plEnter();else if(a==='exit')plExit();else if(a==='back')plBack();
+ else if(a==='start')plGo(board,b.dataset.id);else if(a==='go')plNext(plChoices().find(c=>c.eid===b.dataset.e));else if(a==='zl')plNext(plChoices().find(c=>c.t==='z'&&c.zid===b.dataset.z));else if(a==='all')plNext();else if(a==='enter')plEnter();else if(a==='exit')plExit();else if(a==='back')plBack();
  else if(a==='pick'){clearTimeout(P.t);P.auto=true;P.id=null;Object.assign(P,newRun());renderAll();plRender()}});
 document.addEventListener('keydown',e=>{if(!P||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  const bs=[...plEl.querySelectorAll('.pc button')];

@@ -130,6 +130,12 @@ Claude puede copiar los datos en los dos sentidos:
 - `plStep()` anima un círculo (`animateMotion` sobre `geo(e).d`) en el grupo `#plg`, que va junto a `#eg` para que `renderEdges` no lo borre. Al llegar (`travelMs = 650/speed`) llama a `plGo`.
 - `plCenter` añade una transición temporal a `#world` para que la cámara se mueva suave. La velocidad y la opción de subpizarras se recuerdan en localStorage (`fb-plspeed`, `fb-plsub`).
 
+## Ramas en paralelo al ejecutar (3.18)
+
+- De un paso que no es `decision` salen **todas** sus flechas de camino a la vez (`plNext`); solo se elige en las decisiones y en los bucles (`asks`).
+- `P.id` es el paso del panel y `P.also` los demás en marcha. Dos ramas que se juntan no repiten lo ya hecho.
+- La simulación no ha cambiado: sigue repartiendo por probabilidad.
+
 ## Qué flechas son camino (2.12)
 
 - `isPath(e)` (junto a `renderEdges`) decide qué flechas son camino, y es la única fuente para el dibujo (`lk` = discontinua cuando no es camino) y para la ejecución (`outs`).
