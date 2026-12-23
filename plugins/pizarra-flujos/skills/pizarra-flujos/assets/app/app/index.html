@@ -26,8 +26,10 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .osp{font-weight:600;white-space:nowrap}.osp.ok{color:#1f9d6b}
 .ospl{list-style:none;margin:0;padding:0;font-size:13.5px}.ospl li{display:flex;gap:7px;margin-bottom:5px}.ospl li.ok b{color:#1f9d6b}.ospl li.ok span{color:var(--mut)}
 /* ---------- chat con Claude (solo local) ---------- */
-#chat{position:fixed;right:0;bottom:0;width:min(420px,100vw);height:min(640px,calc(100vh - 70px));z-index:60;display:none;flex-direction:column;background:light-dark(#fff,#1b1a24);border:1px solid var(--line);border-radius:14px 0 0 0;box-shadow:0 8px 40px rgba(0,0,0,.25);font-size:14px}
+#chat{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100%;z-index:60;display:none;flex-direction:column;background:light-dark(#fff,#1b1a24);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgb(24 18 50/.12);font-size:14px}
 #chat.open{display:flex}
+/* barra lateral: la pizarra se estrecha en lugar de quedar tapada */
+@media(min-width:900px){body.chopen{padding-right:380px;box-sizing:border-box}}
 #chat header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}#chat header b{flex:1}
 #chMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .chm{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:8px 10px;max-width:92%}
@@ -2251,17 +2253,18 @@ applyView();
  const btn=document.createElement('button');btn.id='chBtn';btn.textContent='Claude';btn.title='Hablar con Claude sobre este flujo';
  const box=document.createElement('aside');box.id='chat';box.setAttribute('aria-label','Chat con Claude');
  box.innerHTML='<header><b>Claude</b><button id="chNew">Empezar de cero</button><button id="chClose">Cerrar</button></header><div id="chMsgs" aria-live="polite"></div><div id="chSel"></div><form id="chForm"><textarea id="chIn" rows="2" placeholder="Pregunta o pide un cambio…" aria-label="Tu mensaje"></textarea><button class="pri" id="chSend">Enviar</button></form>';
- fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.available)return;$('#tools').appendChild(btn);document.body.appendChild(box);wire()}).catch(()=>{});
+ fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.available)return;$('#simBtn').after(btn);document.body.appendChild(box);wire()}).catch(()=>{});
  const elSel=()=>sel&&nodes.get(sel);
  function chSel(){const n=elSel(),t=n?'Hablando sobre: '+(n.title||KN[n.kind]?.n||n.kind):'Hablando sobre todo el flujo · pulsa una tarjeta para centrarte en ella';const e=$('#chSel');if(e&&e.textContent!==t)e.textContent=t}
  function say(cls,text){const d=document.createElement('div');d.className='chm '+cls;d.textContent=text;$('#chMsgs').appendChild(d);d.scrollIntoView({block:'end'});return d}
- function open(){closeDrawer();hidePop();box.classList.add('open');chSel();$('#chIn').focus()}
+ function show(v){const w=$('#wrap').clientWidth;box.classList.toggle('open',v);document.body.classList.toggle('chopen',v);view.x+=($('#wrap').clientWidth-w)/2;applyView();drawSB()}
+ function open(){closeDrawer();hidePop();show(true);chSel();$('#chIn').focus()}
  window.chatOpen=()=>{if(box.isConnected)open()};
  function wire(){
-  btn.onclick=()=>box.classList.contains('open')?box.classList.remove('open'):open();
-  $('#chClose').onclick=()=>{box.classList.remove('open')};
+  btn.onclick=()=>box.classList.contains('open')?show(false):open();
+  $('#chClose').onclick=()=>show(false);
   $('#chNew').onclick=()=>{ctl&&ctl.abort();delete sessions[board];$('#chMsgs').textContent=''};
-  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')box.classList.remove('open');if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='chIn'){e.preventDefault();send()}});
+  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')show(false);if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='chIn'){e.preventDefault();send()}});
   $('#chForm').addEventListener('submit',e=>{e.preventDefault();send()});
   setInterval(()=>{if(box.classList.contains('open'))chSel()},300);
  }
