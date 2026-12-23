@@ -201,7 +201,7 @@ button.chip{min-height:28px}
     <button id="gkExpBtn" role="menuitem">Exportar Gherkin (.feature)…</button>
     <button id="gkImpBtn" role="menuitem">Importar Gherkin (.feature)…</button>
    </div></div>
-  <div class="hseg" role="group" aria-label="Vistas"><button id="gkBtn" aria-pressed="false" title="Modo Gherkin: al pasar el ratón por un paso ves su escenario Gherkin">Gherkin</button><button id="lmBtn" aria-pressed="false" title="Casos límite: destaca las tarjetas que los tienen y los muestra al pasar el ratón">Casos límite</button></div>
+  <div class="hseg" role="group" aria-label="Vistas"><button id="gkBtn" aria-pressed="false" title="Modo Gherkin: al pasar el ratón por un paso ves su escenario Gherkin">Gherkin</button><button id="lmBtn" aria-pressed="false" title="Casos límite: destaca las tarjetas que los tienen y los muestra al pasar el ratón">Casos límite</button><button id="qlBtn" aria-pressed="false" title="Calidad: un semáforo en cada tarjeta con lo que le falta">Calidad</button></div>
   <button id="playBtn" title="Ejecutar el flujo: avanza solo y se para en las decisiones para que elijas camino"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg> Ejecutar</button>
   <button id="simBtn" title="Simular 200 ejecuciones al azar para ver por dónde pasa el flujo y cuánto tarda">Simular</button>
   <span class="sp"></span>
@@ -389,6 +389,7 @@ button.chip{min-height:28px}
   <div id="sbx" class="sb" aria-hidden="true"><i></i></div><div id="sby" class="sb" aria-hidden="true"><i></i></div>
   <div id="hint">Clic en una tarjeta: resumen · Doble clic: su ficha · Botón derecho: crear su proceso y más acciones · Doble clic en el lienzo: crear · H o espacio: mano · ▶ Ejecutar: el flujo avanza solo</div>
   <div id="pop"></div>
+  <div id="qlBar" hidden><b>Calidad</b><span id="qlInfo"></span><button data-qlb="next">Siguiente por mejorar</button><button data-qlb="ai" hidden>Opinión de Claude</button><button data-qlb="off" class="x" aria-label="Salir de la vista de calidad" title="Salir">×</button></div>
   <div id="lmBar" hidden><b>Casos límite</b><span id="lmInfo"></span><button data-lmb="off" aria-label="Salir del modo casos límite" title="Salir">×</button></div>
   <div id="gkBar" hidden><b>Modo Gherkin</b><span>Pasa el ratón por un paso para ver su escenario · clic para fijarlo y copiarlo</span><button data-gkb="exp">Exportar .feature</button><button data-gkb="imp">Importar .feature</button><button data-gkb="off" aria-label="Salir del modo Gherkin" title="Salir">×</button></div>
   <div id="apM" role="dialog" aria-modal="true" aria-labelledby="apT"><div class="box" id="apBox"></div></div>
@@ -539,6 +540,14 @@ body.lmode .node:not(.haslim){opacity:.4}body.lmode .node.haslim{cursor:help}
 .lms .lmsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:12.5px}.lms .lmsug span{color:var(--mut)}.lms .lmsug button{min-height:28px;font-size:12.5px;padding:0 9px;border-radius:999px}
 #lmBtn[aria-pressed=true]{background:var(--ora);border-color:var(--ora);color:#181232}
 #lmBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;background:var(--b1);color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgb(24 18 50/.3);font-size:13.5px;max-width:calc(100% - 24px)}
+#qlBtn[aria-pressed=true]{background:var(--ora);border-color:var(--ora);color:#181232}
+body.qmode .node[data-ql]{outline:3px solid #1f9d6b;outline-offset:3px;cursor:help}body.qmode .node[data-ql=warn]{outline-color:#d99a1b}body.qmode .node[data-ql=bad]{outline-color:#d64550}
+body.qmode .node:not([data-ql]){opacity:.4}
+body.qmode .node[data-qln]::after{content:attr(data-qln);position:absolute;top:-13px;right:-13px;min-width:24px;height:24px;border-radius:12px;background:#d99a1b;color:#181232;font:700 13px/24px 'IBM Plex Sans',sans-serif;text-align:center;z-index:2}body.qmode .node[data-ql=bad]::after{background:#d64550;color:#fff}
+#qlPop{position:absolute;z-index:7;width:320px;max-width:calc(100% - 8px);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ora);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgb(24 18 50/.18);pointer-events:none;display:none}
+.qll{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}.qll li.bad{color:light-dark(#b3303b,#ff8d95)}
+#qlBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 24px);background:var(--b1);color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgb(24 18 50/.3);font-size:13.5px}
+#qlBar[hidden],#qlBar button[hidden]{display:none}#qlBar span{color:#d6d5dc}#qlBar button{min-height:32px;background:rgb(255 255 255/.1);border-color:rgb(255 255 255/.25);color:#fff}#qlBar button.x{width:32px;padding:0;font-size:17px}
 #lmBar[hidden]{display:none}#lmBar span{color:#d6d5dc}#lmBar button{width:32px;min-height:32px;padding:0;font-size:17px;background:rgb(255 255 255/.1);border-color:rgb(255 255 255/.25);color:#fff}
 header .hdm{position:relative}header .hdmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:250px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgb(24 18 50/.25);display:flex;flex-direction:column}
 header .hdmenu[hidden]{display:none}header .hdmenu button{background:transparent;border-color:transparent;color:var(--ink);justify-content:flex-start;text-align:left;width:100%;font-weight:400}header .hdmenu button:hover,header .hdmenu button:focus-visible{background:var(--soft)}
@@ -737,6 +746,7 @@ function renderZone(id,n,el){
  const inner=zc?`<div class="zsum"><span>${kids} elemento${kids===1?'':'s'} dentro</span>${[...nodes].filter(([k])=>hidMap.get(k)===id&&!isZone(nodes.get(k))&&!isPin(nodes.get(k))).sort((a,b)=>a[1].x-b[1].x).slice(0,3).map(([,o])=>`<i>${esc(lname(o))}</i>`).join('')}</div>${ports}`:'<i class="zr" title="Arrastra para cambiar el tamaño"></i>'+ports;
  if(el._z!==inner){el.innerHTML=inner;el._z=inner}if(sel===id)posZH()}
 function renderNode(id){
+ queueMicrotask(()=>{try{qlMark(id)}catch(e){}});
  const n=nodes.get(id);let el=nodeEls.get(id);
  if(!n){if(el){el._hd&&el._hd.remove();el.remove();nodeEls.delete(id)}return}
  if(isZone(n)){renderZone(id,n,el);return}
@@ -745,7 +755,7 @@ function renderNode(id){
  el.className=`node k-${KN[n.kind]?n.kind:'paso'}${n.kind==='accion'?' st-'+(n.stage||'actual'):''}${n.kind==='nota'?' c-'+(n.color||'yel'):''}${n.kind==='tarea'?' p-'+(n.prio||'media')+(n.done?' done':''):''}${n.child?' haschild':''}${(()=>{const L=lmList(n);return L.length?' haslim'+(L.some(l=>(l.st||'pend')==='pend')?' limpend':''):''})()}${n.status==='hecho'?' k-hecho':''}${sel===id?' sel':''}${msel.has(id)?' msel':''}${playCls(id)}${matches(n)?'':' dim'}`;
  el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.display=hidMap.has(id)?'none':'';
  const h=nodeHTML(n,id);if(el._h!==h){el.innerHTML=h;el._h=h}}
-function renderAll(){calcHidden();calcRefs();try{lmBarUpd()}catch(e){}requestAnimationFrame(()=>{cBox=contentBox();drawSB();if(typeof simDraw==='function')simDraw()});for(const id of [...nodeEls.keys()])if(!nodes.has(id))renderNode(id);for(const id of nodes.keys())if(!isZone(nodes.get(id)))renderNode(id);for(const id of nodes.keys())if(isZone(nodes.get(id)))renderNode(id);renderEdges();renderTags();
+function renderAll(){calcHidden();calcRefs();try{lmBarUpd();qlBarUpd()}catch(e){}requestAnimationFrame(()=>{cBox=contentBox();drawSB();if(typeof simDraw==='function')simDraw()});for(const id of [...nodeEls.keys()])if(!nodes.has(id))renderNode(id);for(const id of nodes.keys())if(!isZone(nodes.get(id)))renderNode(id);for(const id of nodes.keys())if(isZone(nodes.get(id)))renderNode(id);renderEdges();renderTags();
  $('#empty').style.display=(live||!DB)&&!boards.size?'grid':'none';
  $('#blank').style.display=board&&loaded&&!nodes.size?'grid':'none'}
 
@@ -769,7 +779,7 @@ let outSet=new Set();
 function calcOutSet(){outSet=new Set();for(const e of edges.values())if(nodes.has(e.to))outSet.add(e.from)}
 function isPath(e){const f=nodes.get(e.from),t=nodes.get(e.to);if(!f||!t)return false;if(isZone(f)||isZone(t)){if(isPin(f)||isPin(t))return false;return e.run!=='no'}if(e.run==='no')return false;if(e.run==='si')return true;if(isPin(f)||isPin(t))return false;if(e.loop)return true;
  if(isCard(t))return true;return !!String(e.label||'').trim()||outSet.has(e.to)}
-function renderEdges(){
+function renderEdges(){qlSoon();
  let h='';const seen=new Set();calcOutSet();calcHidden();
  for(const[id,e]of edges){const g=geo(e);if(!g)continue;seen.add(id);
   const hl=sel&&(e.from===sel||e.to===sel)||selEdge===id;const dim=(q||tagOn.size)&&!(matches(nodes.get(e.from))&&matches(nodes.get(e.to)));
@@ -977,7 +987,7 @@ pop.addEventListener('click',e=>{const nr=e.target.closest('.nref');if(nr){e.pre
  if(a==='edit')select(id,true);else if(a==='enter')enterNode(id)});
 function clickNode(id){const n=nodes.get(id);if(!n)return;
  if(drawer.classList.contains('open')&&!isZone(n)){select(id,true);return}/* con la ficha completa abierta, el clic cambia de tarjeta */
- select(id,false);if(gkOn&&gkPinned(id))return;if(lmOn&&lmPinned(id))return;if(n.kind!=='nota'&&!isZone(n))showPop(id)}
+ select(id,false);if(gkOn&&gkPinned(id))return;if(lmOn&&lmPinned(id))return;if(qlOn&&qlPinned(id))return;if(n.kind!=='nota'&&!isZone(n))showPop(id)}
 
 /* ---------- edge popup ---------- */
 const ep=$('#edgePop');
@@ -1110,6 +1120,7 @@ const AP=(n.people||[]).filter(x=>people.has(x)),AT=(n.terms||[]).filter(x=>glos
  {const ta=$('#dNotes');if(ta){const d=document.createElement('div');d.id='dRefs';d.className='refs';ta.after(d);updRefs()}}
  try{gkDrawer()}catch(e){}
  try{lmDrawer()}catch(e){}
+ try{qlDrawer()}catch(e){}
  const t=$('#dTitle');t.style.height='auto';t.style.height=t.scrollHeight+'px';
  meta(n)}
 function createZone(){if(RO||!board)return;const s0=sel&&nodes.get(sel)&&!isZone(nodes.get(sel))?nodes.get(sel):null;
@@ -1480,6 +1491,7 @@ const CTX=[
  {on:'canvas',label:'Exportar Gherkin (.feature)…',run:()=>gkExportDialog()},
  {on:'canvas',label:c=>gkOn?'Salir del modo Gherkin':'Modo Gherkin',run:()=>gkToggle()},
  {on:'canvas',label:c=>lmOn?'Salir del modo casos límite':'Modo casos límite',run:()=>lmToggle()},
+ {on:'canvas',label:c=>qlOn?'Salir de la vista de calidad':'Ver la calidad',run:()=>qlToggle()},
  {on:'node',label:'Ver sus casos límite',when:c=>lmList(c.n).length>0,run:c=>{select(c.id,false);lmPinned(c.id)}},
  {on:'node',label:'Ver su Gherkin',when:c=>gkHas(c.n),run:c=>{select(c.id,false);gkPinned(c.id)}},
  {on:'canvas',label:'Importar Gherkin (.feature)…',when:()=>!RO,run:()=>gkImportDialog()},
@@ -2034,7 +2046,7 @@ function gkBoardText(N,E,bname,B){return gkOrder(N,E).map(id=>gkOf(id,N,E,bname,
 function gkHTML(t){return esc(t).replace(/^(\s*)(Característica|Regla|Antecedentes|Esquema del escenario|Escenario|Ejemplos|Dado|Cuando|Entonces|Y|Pero)(:| )/gm,(m,s,k,c)=>`${s}<b class="gkk${/^(Dado|Cuando|Entonces|Y|Pero)$/.test(k)?'':' gkh'}">${k}</b>${c}`).replace(/«([^»\n]*)»/g,'«<span class="gkq">$1</span>»')}
 // modo Gherkin
 let gkOn=false,gkHov=null;const gkPop=document.createElement('div');gkPop.id='gkPop';gkPop.setAttribute('aria-hidden','true');$('#wrap').appendChild(gkPop);
-function gkToggle(on){gkOn=on??!gkOn;if(gkOn&&lmOn)lmToggle(false);$('#gkBtn').setAttribute('aria-pressed',gkOn);document.body.classList.toggle('gkmode',gkOn);$('#gkBar').hidden=!gkOn;gkHide();hidePop();if(gkOn)toast('Modo Gherkin: pasa el ratón por un paso para ver su Gherkin',null)}
+function gkToggle(on){gkOn=on??!gkOn;if(gkOn&&lmOn)lmToggle(false);if(gkOn&&qlOn)qlToggle(false);$('#gkBtn').setAttribute('aria-pressed',gkOn);document.body.classList.toggle('gkmode',gkOn);$('#gkBar').hidden=!gkOn;gkHide();hidePop();if(gkOn)toast('Modo Gherkin: pasa el ratón por un paso para ver su Gherkin',null)}
 function gkHide(){gkPop.style.display='none';gkHov=null}
 function gkShow(id){const el=nodeEls.get(id),n=nodes.get(id);if(!el||!gkHas(n)){gkHide();return}gkHov=id;
  gkPop.innerHTML=`<div class="gkt">${n.gherkin&&n.gherkin.trim()?'Gherkin · escrito a mano':'Gherkin · generado'}</div><pre>${gkHTML(gkOf(id))}</pre>`;
@@ -2155,7 +2167,7 @@ function lmHTML(id,n){const L=lmList(n);const p=L.filter(l=>(l.st||'pend')==='pe
 let lmOn=false,lmHov=null;const lmPop=document.createElement('div');lmPop.id='lmPop';$('#wrap').appendChild(lmPop);
 function lmCount(){let c=0,p=0;for(const[,n]of nodes){const L=lmList(n);if(L.length){c++;p+=L.filter(l=>(l.st||'pend')==='pend').length}}return[c,p]}
 function lmBarUpd(){if(!lmOn)return;const[c,p]=lmCount();$('#lmInfo').textContent=c?`${c} tarjeta${c>1?'s':''} con casos límite${p?` · ${p} pendiente${p>1?'s':''}`:' · todos revisados'} · pasa el ratón para verlos`:'Ninguna tarjeta de este proceso tiene casos límite: añádelos en su ficha'}
-function lmToggle(on){lmOn=on??!lmOn;if(lmOn&&gkOn)gkToggle(false);$('#lmBtn').setAttribute('aria-pressed',lmOn);document.body.classList.toggle('lmode',lmOn);$('#lmBar').hidden=!lmOn;lmHide();hidePop();lmBarUpd()}
+function lmToggle(on){lmOn=on??!lmOn;if(lmOn&&gkOn)gkToggle(false);if(lmOn&&qlOn)qlToggle(false);$('#lmBtn').setAttribute('aria-pressed',lmOn);document.body.classList.toggle('lmode',lmOn);$('#lmBar').hidden=!lmOn;lmHide();hidePop();lmBarUpd()}
 function lmHide(){lmPop.style.display='none';lmHov=null}
 function lmPlace(box,el){const r=el.getBoundingClientRect(),w=$('#wrap').getBoundingClientRect();box.style.display='block';const pw=box.offsetWidth,ph=box.offsetHeight;
  let x=r.right-w.left+12;if(x+pw>w.width-4)x=r.left-w.left-pw-12;if(x<4)x=Math.max(4,Math.min(w.width-pw-4,r.left-w.left));
@@ -2185,6 +2197,46 @@ drawer.addEventListener('click',e=>{const b=e.target.closest('[data-lmx],[data-l
 $('#lmBtn').onclick=()=>lmToggle();
 $('#lmBar').addEventListener('click',e=>{if(e.target.closest('[data-lmb=off]'))lmToggle(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lmOn&&lmPop.style.display==='block')lmHide()});
+
+/* ---------- calidad: qué le falta a cada tarjeta ---------- */
+let qlOn=false,qlHov=null,qlAt=null;const qlPop=document.createElement('div');qlPop.id='qlPop';$('#wrap').appendChild(qlPop);
+// comprobaciones sin IA: [grave, texto]
+function qlIssues(id){const n=nodes.get(id);if(!isCard(n))return null;const out=[];calcOutSet();
+ const E=[...edges.values()].filter(isPath);const ids=[id,...[...nodes].filter(([,z])=>isZone(z)&&inside(z,id)).map(x=>x[0])];
+ const salen=E.filter(e=>e.from===id);
+ if([...nodes.values()].filter(isCard).length>1&&!E.some(e=>ids.includes(e.from)||ids.includes(e.to)))out.push([1,'Está suelta: no le llega ni sale ninguna flecha']);
+ else if(n.kind==='decision'){if(salen.length<2)out.push([1,'La decisión solo tiene un camino: falta qué pasa en el otro caso']);else if(salen.some(e=>!e.label&&!e.loop))out.push([1,'Hay salidas de la decisión sin etiqueta'])}
+ const L=lmList(n),p=L.filter(l=>(l.st||'pend')==='pend').length;
+ if(p)out.push([1,p===1?'Un caso límite sin resolver':p+' casos límite sin resolver']);
+ if(!L.length&&['decision','ia','sistema','flujo','seguridad'].includes(n.kind))out.push([0,'No se ha pensado qué puede salir mal (casos límite)']);
+ if(!String(n.notes||'').trim())out.push([0,'Sin descripción']);
+ if(!(n.teams||[]).length&&!String(n.owner||'').trim())out.push([0,'Sin responsable']);
+ if(n.kind!=='decision'&&!String(n.dur||'').trim())out.push([0,'Sin duración']);
+ return out}
+const qlLevel=L=>L.some(x=>x[0])?'bad':L.length?'warn':'ok';
+function qlMark(id){const el=nodeEls.get(id);if(!el)return;const L=qlOn?qlIssues(id):null;
+ if(!L){delete el.dataset.ql;delete el.dataset.qln;return}el.dataset.ql=qlLevel(L);if(L.length)el.dataset.qln=L.length;else delete el.dataset.qln}
+function qlAll(){return[...nodes.keys()].map(id=>[id,qlIssues(id)]).filter(x=>x[1])}
+// nota de 0 a 100: cada cosa grave resta 25 a su tarjeta y cada detalle, 10
+function qlScore(A){return A.length?Math.round(A.reduce((t,[,L])=>t+Math.max(0,100-L.reduce((r,x)=>r+(x[0]?25:10),0)),0)/A.length):0}
+function qlBarUpd(){if(!qlOn)return;for(const id of nodeEls.keys())qlMark(id);const A=qlAll(),c={ok:0,warn:0,bad:0};for(const[,L]of A)c[qlLevel(L)]++;
+ $('#qlInfo').textContent=A.length?`${qlScore(A)} de 100 · ${c.ok} bien · ${c.warn} por completar · ${c.bad} con problemas`:'Este proceso no tiene tarjetas que revisar';
+ $('#qlBar [data-qlb=next]').hidden=!(c.warn+c.bad);$('#qlBar [data-qlb=ai]').hidden=!(A.length&&document.getElementById('chat'))}
+let qlT=0;function qlSoon(){try{if(!qlOn||qlT)return}catch(e){return}qlT=requestAnimationFrame(()=>{qlT=0;qlBarUpd()})}
+function qlHTML(L){return L.length?`<ul class="qll">${L.map(x=>`<li class="${x[0]?'bad':''}">${esc(x[1])}</li>`).join('')}</ul>`:'<p class="pd">No le falta nada de lo que se comprueba.</p>'}
+function qlHide(){qlPop.style.display='none';qlHov=null}
+function qlToggle(on){qlOn=on??!qlOn;if(qlOn&&gkOn)gkToggle(false);if(qlOn&&lmOn)lmToggle(false);$('#qlBtn').setAttribute('aria-pressed',qlOn);document.body.classList.toggle('qmode',qlOn);$('#qlBar').hidden=!qlOn;qlHide();hidePop();qlAt=null;if(qlOn)qlBarUpd();else for(const id of nodeEls.keys())qlMark(id)}
+function qlPinned(id){const el=nodeEls.get(id),L=qlIssues(id);if(!el||!L)return false;hidePop();qlHide();
+ pop.innerHTML=`<button class="px" data-pop="close" title="Cerrar (Esc)" aria-label="Cerrar">×</button><h4>${esc(nodes.get(id).title||'Sin título')}</h4>${qlHTML(L)}<div class="pa"><button data-pop="edit">${RO?'Ver la ficha':'Arreglar en la ficha'}</button></div>`;pop._id=id;pop.style.width='340px';lmPlace(pop,el);return true}
+function qlDrawer(){if(!qlOn)return;const L=qlIssues(drawer._id);if(!L)return;const sec=document.createElement('section');sec.innerHTML=`<h3>Calidad</h3>${qlHTML(L)}`;const h=$('#dNotes')?.closest('section');if(h)h.before(sec);else drawer.appendChild(sec)}
+// va por las tarjetas pendientes, primero las que tienen problemas
+function qlNext(){const A=qlAll().filter(x=>x[1].length).sort((a,b)=>(qlLevel(a[1])==='bad'?0:1)-(qlLevel(b[1])==='bad'?0:1));if(!A.length)return;
+ const i=(A.findIndex(x=>x[0]===qlAt)+1)%A.length;qlAt=A[i][0];select(qlAt,false);center(qlAt);setTimeout(()=>qlPinned(qlAt),350)}
+cv.addEventListener('pointermove',e=>{if(!qlOn||act)return;const id=e.target.closest('.node')?.dataset.id;if(id===qlHov)return;const L=id&&pop.style.display!=='block'&&qlIssues(id);if(!L){qlHide();return}qlHov=id;qlPop.innerHTML=qlHTML(L);lmPlace(qlPop,nodeEls.get(id))});
+cv.addEventListener('pointerleave',()=>qlHide());
+cv.addEventListener('pointerdown',()=>qlHide(),true);
+$('#qlBtn').onclick=()=>qlToggle();
+$('#qlBar').addEventListener('click',e=>{const a=e.target.closest('[data-qlb]')?.dataset.qlb;if(a==='off')qlToggle(false);else if(a==='next')qlNext();else if(a==='ai'&&window.chatAsk)window.chatAsk('Valora la calidad de este flujo, tarjeta por tarjeta donde haga falta: si cada paso se entiende, si está bien acotado, qué falta y qué sobra. Empieza por lo más importante y propón los cambios concretos.')});
 
 /* ---------- apariencia: ventana de ajustes ---------- */
 let apCur=null;const AP_LBL=[['mag','Principal','Botones, enlaces y selección'],['ora','Secundario','Detalles y degradados'],['yel','Acento','Puntos, avisos y barra de progreso'],['b1','Cabecera','Fondo de la barra superior']];
@@ -2292,6 +2344,7 @@ applyView();
  const estado=()=>!box.classList.contains('open')?'closed':box.classList.contains('min')?'min':'open';
  function open(){hidePop();show('open');chSel();$('#chIn').focus()}
  window.chatOpen=()=>{if(box.isConnected)open()};
+ window.chatAsk=m=>{if(!box.isConnected||ctl)return;select(null);open();$('#chIn').value=m;send()};
  // al entrar está a la vista, como se dejó la última vez; en ventanas estrechas, minimizado
  function arranque(){show(ls.get('fb-chat')||(innerWidth<900?'min':'open'));chSel();
   // si tapa alguna tarjeta, se encaja el flujo en el hueco que queda

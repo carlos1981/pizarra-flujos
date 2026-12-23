@@ -60,6 +60,7 @@ Tú no puedes cambiar nada. Si la persona pide o acepta un cambio en la pizarra,
 \`\`\`
 En "editar" pon solo los campos que cambian. En "crear" y "editar" también valen "checklist":["punto nuevo"] y "equipos":["nombre"] (se añaden a los que haya; usa los equipos existentes si encajan). En "editar" también "marcarChecklist":["texto exacto"] y, en tareas, "done", "due" (AAAA-MM-DD) y "prio" (alta, media, baja).
 Colores de zona: nar, ros, ama, gri, osc. "proceso" crea el proceso interno de una tarjeta que todavía no lo tiene ("tieneProceso" indica que ya lo tiene). Tipos: paso, decision, ia, equipo, sistema, flujo, seguridad, registro, nota, accion, zona, tarea. Estados: pend, curso, hecho, bloq. Casos límite: st = pend, ok o na.
+Los elementos de tipo pin (usuario, aviso, pendiente) son anotaciones: su flecha solo los une a la tarjeta, no indica orden ni quién envía a quién. Las flechas discontinuas hacia notas o acciones tampoco son pasos.
 Sigue la numeración de códigos (1.1, 1.2…) de los títulos. Propón solo lo que te han pedido; no borres nada que no te hayan pedido borrar.
 Si no hay que cambiar nada, no pongas el bloque.`;
 
