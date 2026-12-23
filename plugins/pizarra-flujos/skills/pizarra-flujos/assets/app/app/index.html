@@ -26,10 +26,12 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .osp{font-weight:600;white-space:nowrap}.osp.ok{color:#1f9d6b}
 .ospl{list-style:none;margin:0;padding:0;font-size:13.5px}.ospl li{display:flex;gap:7px;margin-bottom:5px}.ospl li.ok b{color:#1f9d6b}.ospl li.ok span{color:var(--mut)}
 /* ---------- chat con Claude (solo local) ---------- */
-/* ventana flotante dentro de la pizarra, a la derecha */
-#chat{position:absolute;top:24px;right:24px;bottom:76px;width:380px;max-width:calc(100% - 48px);max-height:680px;z-index:30;display:none;flex-direction:column;overflow:hidden;background:light-dark(#fff,#1b1a24);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgb(24 18 50/.16);font-size:14px}
+/* ventana flotante dentro de la pizarra, a la izquierda */
+#chat{position:absolute;top:24px;left:24px;bottom:76px;width:380px;max-width:calc(100% - 48px);max-height:680px;z-index:30;display:none;flex-direction:column;overflow:hidden;background:light-dark(#fff,#1b1a24);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgb(24 18 50/.16);font-size:14px}
 #chat.open{display:flex}
-#drawer.open~#chat{right:424px}
+#tpanel.open~#chat{left:384px}#ppanel.open~#chat,#gpanel.open~#chat{left:424px}
+#chat.min{bottom:auto;width:auto}#chat.min>:not(header),#chat.min #chNew{display:none}#chat.min header{border-bottom:none}
+#chat header .ic{width:34px;padding:0;font-size:18px;line-height:1}
 #chat header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}#chat header b{flex:1}
 #chMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .chm{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:8px 10px;max-width:92%}
@@ -680,7 +682,7 @@ $('#zr').onclick=()=>{view.k=1;applyView()};
 $('#fit').onclick=fit;
 function fit(){if(!nodes.size){view={x:60,y:40,k:1};applyView();return}
  let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[id,n]of nodes){const el=nodeEls.get(id);const h=isZone(n)?(n.h||400):el?el.offsetHeight:120;a=Math.min(a,n.x);b=Math.min(b,n.y);c=Math.max(c,n.x+(isZone(n)?(n.w||600):nw(n)));d=Math.max(d,n.y+h)}
- const r=cv.getBoundingClientRect(),pad=50;view.k=Math.min(1.2,Math.max(.2,Math.min((r.width-pad*2)/(c-a),(r.height-pad*2)/(d-b))));view.x=pad+((r.width-pad*2)-(c-a)*view.k)/2-a*view.k;view.y=pad+((r.height-pad*2)-(d-b)*view.k)/2-b*view.k;applyView()}
+ const r0=cv.getBoundingClientRect(),ch=$('#chat.open:not(.min)'),L=ch&&r0.width>800?ch.offsetWidth+24:0,r={width:r0.width-L,height:r0.height},pad=50;view.k=Math.min(1.2,Math.max(.2,Math.min((r.width-pad*2)/(c-a),(r.height-pad*2)/(d-b))));view.x=L+pad+Math.max(L?0-pad/2:-1e9,((r.width-pad*2)-(c-a)*view.k)/2)-a*view.k;view.y=pad+((r.height-pad*2)-(d-b)*view.k)/2-b*view.k;applyView()}
 cv.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){zoomAt(Math.exp(-e.deltaY*.01),e.clientX,e.clientY)}else if(e.shiftKey&&!e.deltaX){view.x-=e.deltaY;applyView()}else{view.x-=e.deltaX;view.y-=e.deltaY;applyView()}},{passive:false});
 
 /* ---------- render nodes ---------- */
@@ -974,7 +976,7 @@ pop.addEventListener('click',e=>{const nr=e.target.closest('.nref');if(nr){e.pre
  if(a==='edit')select(id,true);else if(a==='enter')enterNode(id)});
 function clickNode(id){const n=nodes.get(id);if(!n)return;
  if(drawer.classList.contains('open')&&!isZone(n)){select(id,true);return}/* con la ficha completa abierta, el clic cambia de tarjeta */
- select(id,false);if(gkOn&&gkPinned(id))return;if(lmOn&&lmPinned(id))return;if(n.kind!=='nota'&&!isZone(n)&&!$('#chat.open'))showPop(id)}
+ select(id,false);if(gkOn&&gkPinned(id))return;if(lmOn&&lmPinned(id))return;if(n.kind!=='nota'&&!isZone(n))showPop(id)}
 
 /* ---------- edge popup ---------- */
 const ep=$('#edgePop');
@@ -2254,20 +2256,30 @@ applyView();
  const url='/api/p/'+pid+'/chat',sessions={};let ctl=null;
  const btn=document.createElement('button');btn.id='chBtn';btn.textContent='Claude';btn.title='Hablar con Claude sobre este flujo';
  const box=document.createElement('aside');box.id='chat';box.setAttribute('aria-label','Chat con Claude');
- box.innerHTML='<header><b>Claude</b><button id="chNew">Empezar de cero</button><button id="chClose">Cerrar</button></header><div id="chMsgs" aria-live="polite"></div><div id="chSel"></div><form id="chForm"><textarea id="chIn" rows="2" placeholder="Pregunta o pide un cambio…" aria-label="Tu mensaje"></textarea><button class="pri" id="chSend">Enviar</button></form>';
- fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.available)return;$('#simBtn').after(btn);$('#wrap').appendChild(box);wire()}).catch(()=>{});
+ box.innerHTML='<header><b>Claude</b><button id="chNew">Empezar de cero</button><button id="chMin" class="ic" type="button"></button><button id="chClose" class="ic" type="button" title="Cerrar" aria-label="Cerrar">×</button></header><div id="chMsgs" aria-live="polite"></div><div id="chSel"></div><form id="chForm"><textarea id="chIn" rows="2" placeholder="Pregunta o pide un cambio…" aria-label="Tu mensaje"></textarea><button class="pri" id="chSend">Enviar</button></form>';
+ fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.available)return;$('#simBtn').after(btn);$('#wrap').appendChild(box);wire();arranque()}).catch(()=>{});
  const elSel=()=>sel&&nodes.get(sel);
  const selName=()=>{const n=elSel();return n?(n.title||KN[n.kind]?.n||n.kind):''};
  function chSel(){const m=selName(),t=m?'Sobre: '+m:'Sobre todo el flujo · pulsa un nodo para preguntar por él';const e=$('#chSel');if(!e||e.textContent===t)return;e.textContent=t;e.title=t;e.classList.toggle('on',!!m);$('#chIn').placeholder=m?'Pregunta sobre este nodo…':'Pregunta o pide un cambio…'}
  function say(cls,text){const d=document.createElement('div');d.className='chm '+cls;d.textContent=text;$('#chMsgs').appendChild(d);d.scrollIntoView({block:'end'});return d}
- function show(v){box.classList.toggle('open',v)}
- function open(){closeDrawer();hidePop();show(true);chSel();$('#chIn').focus()}
+ function show(v){ // 'open' | 'min' | 'closed'
+  box.classList.toggle('open',v!=='closed');box.classList.toggle('min',v==='min');ls.set('fb-chat',v);
+  const m=$('#chMin');m.textContent=v==='min'?'▢':'–';m.title=v==='min'?'Restaurar':'Minimizar';m.setAttribute('aria-label',m.title)}
+ const estado=()=>!box.classList.contains('open')?'closed':box.classList.contains('min')?'min':'open';
+ function open(){hidePop();show('open');chSel();$('#chIn').focus()}
  window.chatOpen=()=>{if(box.isConnected)open()};
+ // al entrar está a la vista, como se dejó la última vez; en ventanas estrechas, minimizado
+ function arranque(){show(ls.get('fb-chat')||(innerWidth<900?'min':'open'));chSel();
+  // si tapa alguna tarjeta, se encaja el flujo en el hueco que queda
+  // las tarjetas llegan poco a poco: se mira varias veces hasta que estén
+  let n=0;const t=setInterval(()=>{if(++n>20||estado()!=='open')return clearInterval(t);if(!nodeEls.size||n<3)return;clearInterval(t);
+   const c=box.getBoundingClientRect();if([...nodeEls.values()].some(el=>{const r=el.getBoundingClientRect();return r.width&&r.right>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom}))fit()},300)}
  function wire(){
-  btn.onclick=()=>box.classList.contains('open')?show(false):open();
-  $('#chClose').onclick=()=>show(false);
+  btn.onclick=()=>estado()==='open'?show('closed'):open();
+  $('#chMin').onclick=()=>estado()==='min'?open():show('min');
+  $('#chClose').onclick=()=>show('closed');
   $('#chNew').onclick=()=>{ctl&&ctl.abort();delete sessions[board];$('#chMsgs').textContent=''};
-  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')show(false);if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='chIn'){e.preventDefault();send()}});
+  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')show('min');if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='chIn'){e.preventDefault();send()}});
   $('#chForm').addEventListener('submit',e=>{e.preventDefault();send()});
   setInterval(()=>{if(box.classList.contains('open'))chSel()},300);
  }
