@@ -1,6 +1,6 @@
 ---
 name: carpeta-a-flujo
-description: Úsala cuando alguien quiera ver cómo funciona HOY algo que ya existe en código o en una carpeta, por ejemplo «dibújame cómo funciona este proyecto», «pásame esta carpeta a la pizarra», «no me acuerdo de qué hacía esto», «hazme el flujo de este repo» o «qué pasa cuando llega un pedido en esta app». Lee la carpeta sin modificarla y dibuja el flujo real en la Pizarra de flujos, con los archivos de cada paso y los casos que el código no controla. No la uses para diseñar algo que aún no existe (disenar-en-pizarra) ni para cambiar código.
+description: Úsala cuando alguien quiera ver cómo funciona HOY algo que ya existe en código o en una carpeta, por ejemplo «dibújame cómo funciona este proyecto», «pásame esta carpeta a la pizarra», «no me acuerdo de qué hacía esto», «hazme el flujo de este repo», «qué pasa cuando llega un pedido en esta app» o «qué brechas tiene este código». Lee la carpeta sin modificarla y dibuja el flujo real en la Pizarra de flujos, con los archivos de cada paso y los casos que el código no controla. No la uses para diseñar algo que aún no existe (disenar-en-pizarra) ni para cambiar código.
 ---
 
 # De una carpeta a un flujo
@@ -33,6 +33,29 @@ Si no lo ha dicho, **Resumen**. No preguntes.
 |---|---|
 | **Resumen** | El recorrido principal, 10–20 tarjetas. |
 | **A fondo** | Todos los recorridos, un proceso (subpizarra) en los pasos complejos, glosario y equipos si el código los distingue. |
+
+## Modo brechas
+
+Si pide brechas, seguridad o «por dónde puede fallar», además del flujo se revisa a propósito lo siguiente, siguiendo cada entrada hasta el final:
+
+- **Acceso:** rutas, webhooks y tareas sin autenticación; permisos que no comprueban de quién es el dato; CORS abierto.
+- **Entradas:** lo que llega de fuera y acaba en una consulta, un comando, una ruta de archivo, una plantilla o una URL sin validar; archivos sin límite de tipo o tamaño.
+- **Secretos:** claves escritas en el código o archivos de entorno subidos al repositorio (basta `git ls-files`). Se anota el archivo y la línea, **nunca el valor**, y no se abre el `.env`.
+- **Errores:** los que se tragan, los éxitos que no lo son, reintentos que duplican, fallos de los que nadie se entera.
+- **Datos personales:** dónde se guardan, qué sale en los logs y a qué servicios externos se envían.
+- **Transporte y configuración:** certificados sin verificar, depuración activa, puertos expuestos.
+
+Cada hallazgo va en los `limits` de su tarjeta, así:
+
+- `t`: «Brecha alta · Cualquiera puede subir facturas» (alta, media o baja).
+- `how`: «Confirmado: …» si lo has visto en el código de principio a fin, o «Sospecha: …» con lo que falta por mirar (proxy, middleware, base de datos). Siempre con `archivo:línea`.
+- `st`: `pend`.
+
+Gravedad **alta**: alguien de fuera puede leer, cambiar o borrar algo, o se pierden datos o dinero sin aviso. **Media**: hace falta una condición concreta. **Baja**: mala práctica sin daño directo. Las altas llevan además un pin `aviso` en la tarjeta.
+
+La nota de arriba dice cuántas hay de cada gravedad, qué categorías y archivos no se han mirado, y que **no es una auditoría de seguridad**.
+
+No pruebes las brechas contra ningún sistema en marcha ni escribas cómo explotarlas: se describe el fallo y cómo cerrarlo. La pizarra con brechas es información delicada: se queda en local salvo que la persona pida compartirla.
 
 ## 3. Dibujar
 

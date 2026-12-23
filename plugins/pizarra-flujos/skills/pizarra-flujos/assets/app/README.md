@@ -42,6 +42,10 @@ Desde el chat, Claude puede:
 - Instalar la app en tu ordenador, si lo tienes conectado.
 - Crearte una pizarra compartida nueva como artefacto, si no lo tienes conectado.
 
+### En Windows, con un doble clic
+
+Descarga el [zip](https://github.com/carlos1981/pizarra-flujos/archive/refs/heads/main.zip), extráelo y haz doble clic en `INSTALAR.cmd`: instala lo que falte (Node.js, Python, Claude Code), las skills y el icono del escritorio. Para Claude Code hace falta un plan Pro o superior.
+
 ### 3. A mano
 
 1. Clona o descarga el repositorio dentro de la carpeta donde quieras guardar tus proyectos, por ejemplo `Documentos\Flujos\pizarra-flujos`.
@@ -85,6 +89,10 @@ Necesita **Node.js 18 o posterior** y no tiene dependencias. Las skills usan **P
   - En cada tarjeta, qué puede salir mal y cómo se resuelve, con su estado y sugerencias según el tipo de paso.
   - El botón «Casos límite» destaca con un borde en movimiento las tarjetas que los tienen y los muestra al pasar el ratón.
 - **Apariencia:** paletas, colores y logo desde el botón de paleta (ver abajo).
+
+### Hablar con Claude
+
+El botón **Claude** abre un chat sobre el flujo o sobre la tarjeta seleccionada. Usa el Claude Code de tu ordenador con tu cuenta (sin clave de API, gasta el límite de tu plan). Claude solo lee la carpeta del proyecto; los cambios los propone y los aplicas tú, y se deshacen con Ctrl+Z.
 
 ### Avance de la implementación
 
@@ -170,7 +178,11 @@ Los pasos llevan códigos (1.1, 2.3…), así que la especificación y la pizarr
 
 ### De una carpeta a un flujo: skill `carpeta-a-flujo`
 
-Apuntas a una carpeta con código («dibújame cómo funciona este proyecto») y dibuja cómo funciona hoy: el recorrido real, el archivo de cada paso y los casos que el código no controla. Solo lee.
+Apuntas a una carpeta con código («dibújame cómo funciona este proyecto») y dibuja cómo funciona hoy: el recorrido real, el archivo de cada paso y los casos que el código no controla. Solo lee. Si pides las brechas, revisa además accesos, entradas, secretos, errores y datos personales, con su gravedad. No sustituye a una auditoría.
+
+### De una foto a la pizarra: skill `foto-a-flujo`
+
+Mandas la foto de un flujo dibujado en papel o en una pizarra y lo pasa a la herramienta con tus palabras. Lo que no se lee queda marcado como duda.
 
 ### Dibujar o ampliar flujos: skill `pizarra-flujos`
 

@@ -280,6 +280,13 @@ Claude puede copiar los datos en los dos sentidos:
 - Se revisa al abrir un flujo y cada 2 s mientras haya una pizarra abierta.
 - `index.html` pinta «✓ 1/3» en la tarjeta y la lista de tareas en la ficha.
 
+## Chat con Claude (3.15)
+
+- Solo en local. `chat.js` arranca el Claude Code instalado (`claude -p`) con la cuenta de la persona; se quita `ANTHROPIC_API_KEY` del entorno.
+- Seguridad, no la relajes: `--tools Read,Glob,Grep`, `--setting-sources ''` (no carga ajustes ni hooks del proyecto), `--strict-mcp-config`, archivos de secretos denegados, y en `server.js` solo `Host` localhost y cabecera `X-Pizarra`.
+- Claude no escribe nada: devuelve un bloque ```cambios``` y lo aplica `index.html` al pulsar el botón, así entra en deshacer.
+- El código del panel va dentro del bloque principal del script de `index.html` (usa `$`, `nodes`, `saveNode`…).
+
 ## Plugin, skills y distribución
 
 - **El repositorio es un marketplace de Claude Code.**

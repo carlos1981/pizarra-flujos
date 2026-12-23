@@ -25,6 +25,18 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 /* ---------- avance de la implementación ---------- */
 .osp{font-weight:600;white-space:nowrap}.osp.ok{color:#1f9d6b}
 .ospl{list-style:none;margin:0;padding:0;font-size:13.5px}.ospl li{display:flex;gap:7px;margin-bottom:5px}.ospl li.ok b{color:#1f9d6b}.ospl li.ok span{color:var(--mut)}
+/* ---------- chat con Claude (solo local) ---------- */
+#chat{position:fixed;right:0;bottom:0;width:min(420px,100vw);height:min(640px,calc(100vh - 70px));z-index:60;display:none;flex-direction:column;background:light-dark(#fff,#1b1a24);border:1px solid var(--line);border-radius:14px 0 0 0;box-shadow:0 8px 40px rgba(0,0,0,.25);font-size:14px}
+#chat.open{display:flex}
+#chat header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}#chat header b{flex:1}
+#chMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.chm{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:8px 10px;max-width:92%}
+.chm.yo{align-self:flex-end;background:color-mix(in srgb,var(--mag) 14%,transparent)}
+.chm.ia{align-self:flex-start;border:1px solid var(--line)}
+.chm.err{border-color:#c0392b;color:#c0392b}
+.chm ul{margin:8px 0;padding-left:18px;white-space:normal}.chm li.del{color:#c0392b}
+#chSel{padding:6px 12px;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chForm{display:flex;gap:8px;padding:0 12px 12px}#chForm textarea{flex:1;resize:none}
 </style>
 <script>
 /* ---------- apariencia: colores y logo (se guarda en este navegador; apariencia.json en la carpeta de la herramienta da el valor por defecto) ---------- */
@@ -1475,6 +1487,7 @@ const CTX=[
  {on:'node',label:'Añadir tarea vinculada',when:c=>!RO&&isCard(c.n),run:c=>{select(c.id,true);createLinked('tarea')}},
  {on:'node',label:'Añadir acción vinculada',when:c=>!RO&&isCard(c.n),run:c=>{select(c.id,true);createLinked('accion')}},
  {on:'node',label:'Cambiar tipo',when:c=>!RO&&isCard(c.n),sep:true,sub:c=>CARDK.map(k=>({label:k.n,dot:k.c,on:k.id===c.n.kind,run:()=>{c.n.kind=k.id;saveNode(c.id,0);if(drawer._id===c.id)drawRender()}}))},
+ {on:'node',label:'Preguntar a Claude',when:c=>!!document.getElementById('chat'),run:c=>{select(c.id,false);window.chatOpen()}},
  {on:'node',label:'Estado',when:c=>!RO&&isCard(c.n),sub:c=>STATUS.map(s=>({label:s.n,on:(c.n.status||'pend')===s.id,run:()=>{c.n.status=s.id;saveNode(c.id,0);if(drawer._id===c.id)drawRender()}}))},
  {on:'node',label:'Color',when:c=>!RO&&c.n.kind==='nota',sep:true,sub:c=>NCOL.map(x=>({label:x.n,dot:x.c,on:(c.n.color||'yel')===x.id,run:()=>{c.n.color=x.id;saveNode(c.id,0);if(drawer._id===c.id)drawRender()}}))},
  {on:'node',label:c=>c.n.done?'Marcar como pendiente':'Marcar como hecha',when:c=>!RO&&c.n.kind==='tarea',sep:true,run:c=>{c.n.done=!c.n.done;saveNode(c.id,0);if(drawer._id===c.id)drawRender()}},
@@ -2228,6 +2241,81 @@ applyView();
   renderAll();renderTasks();refreshDrawer()},fail);
  DB.collection('teams').onSnapshot(s=>{for(const ch of s.docChanges()){const id=ch.doc.id;if(tPend.has(id))continue;if(ch.type==='removed')teams.delete(id);else teams.set(id,JSON.parse(JSON.stringify(ch.doc.data())))}renderPeople();renderAll();refreshDrawer()},fail);
  DB.collection('people').onSnapshot(s=>{for(const ch of s.docChanges()){const id=ch.doc.id;if(pPend.has(id))continue;if(ch.type==='removed')people.delete(id);else people.set(id,JSON.parse(JSON.stringify(ch.doc.data())))}renderPeople();renderAll()},fail);
+})();
+
+/* ---------- chat con Claude (solo local) ---------- */
+(function(){
+ if(!(window.claude&&window.claude.local))return;
+ const pid=(location.pathname.match(/^\/p\/([a-z0-9-]+)/)||[])[1];if(!pid)return;
+ const url='/api/p/'+pid+'/chat',sessions={};let ctl=null;
+ const btn=document.createElement('button');btn.id='chBtn';btn.textContent='Claude';btn.title='Hablar con Claude sobre este flujo';
+ const box=document.createElement('aside');box.id='chat';box.setAttribute('aria-label','Chat con Claude');
+ box.innerHTML='<header><b>Claude</b><button id="chNew">Empezar de cero</button><button id="chClose">Cerrar</button></header><div id="chMsgs" aria-live="polite"></div><div id="chSel"></div><form id="chForm"><textarea id="chIn" rows="2" placeholder="Pregunta o pide un cambio…" aria-label="Tu mensaje"></textarea><button class="pri" id="chSend">Enviar</button></form>';
+ fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.available)return;$('#tools').appendChild(btn);document.body.appendChild(box);wire()}).catch(()=>{});
+ const elSel=()=>sel&&nodes.get(sel);
+ function chSel(){const n=elSel(),t=n?'Hablando sobre: '+(n.title||KN[n.kind]?.n||n.kind):'Hablando sobre todo el flujo · pulsa una tarjeta para centrarte en ella';const e=$('#chSel');if(e&&e.textContent!==t)e.textContent=t}
+ function say(cls,text){const d=document.createElement('div');d.className='chm '+cls;d.textContent=text;$('#chMsgs').appendChild(d);d.scrollIntoView({block:'end'});return d}
+ function open(){closeDrawer();hidePop();box.classList.add('open');chSel();$('#chIn').focus()}
+ window.chatOpen=()=>{if(box.isConnected)open()};
+ function wire(){
+  btn.onclick=()=>box.classList.contains('open')?box.classList.remove('open'):open();
+  $('#chClose').onclick=()=>{box.classList.remove('open')};
+  $('#chNew').onclick=()=>{ctl&&ctl.abort();delete sessions[board];$('#chMsgs').textContent=''};
+  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')box.classList.remove('open');if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='chIn'){e.preventDefault();send()}});
+  $('#chForm').addEventListener('submit',e=>{e.preventDefault();send()});
+  setInterval(()=>{if(box.classList.contains('open'))chSel()},300);
+ }
+ async function send(){
+  const msg=$('#chIn').value.trim();if(!msg||ctl||!board)return;
+  const at=board;$('#chIn').value='';say('yo',msg);const wait=say('ia','Pensando…');ctl=new AbortController();$('#chSend').disabled=true;
+  try{flush();await new Promise(r=>setTimeout(r,250));
+   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Pizarra':'1'},signal:ctl.signal,body:JSON.stringify({board:at,selected:sel,message:msg,session:sessions[at]})});
+   const j=await r.json();if(!r.ok)throw new Error(j.error||'No se ha podido preguntar');
+   sessions[at]=j.session;answer(wait,j.text,at)}
+  catch(e){if(e.name==='AbortError')wait.remove();else{wait.textContent=e.message;wait.classList.add('err')}}
+  ctl=null;$('#chSend').disabled=false;
+ }
+ const KINDS=()=>[...CARDK.map(k=>k.id),'nota','accion'];
+ const name=(id,refs)=>{const r=refs.get(id);if(r)return r;const n=nodes.get(id);return n?(n.title||n.kind):'?'};
+ function answer(el,text,at){
+  const m=text.match(/```cambios\s*([\s\S]*?)```/);let ops=null;if(m){try{ops=JSON.parse(m[1])}catch(e){}}
+  el.textContent=(m?text.replace(m[0],''):text).trim()||'Estos son los cambios que propongo:';
+  if(m&&!Array.isArray(ops)){el.textContent+='\n\n(No he podido leer los cambios propuestos. Pídelos otra vez.)';return}
+  if(!ops||!ops.length||RO)return;
+  const refs=new Map(ops.filter(o=>o.op==='crear'&&o.ref).map(o=>[o.ref,o.title||'nueva']));
+  const ul=document.createElement('ul');
+  for(const o of ops){const li=document.createElement('li');
+   const casos=(o.anadirCasos||[]).length?` · ${o.anadirCasos.length} caso(s) límite`:'';
+   li.textContent=o.op==='crear'?`Crear «${o.title||''}»${casos}`:o.op==='editar'?`Cambiar «${name(o.id,refs)}»: ${Object.keys(o).filter(k=>!['op','id','anadirCasos'].includes(k)).join(', ')||'casos límite'}${casos}`:o.op==='flecha'?`Unir «${name(o.from,refs)}» con «${name(o.to,refs)}»${o.label?` (${o.label})`:''}`:o.op==='borrarFlecha'?(()=>{const e=edges.get(o.id);return e?`Quitar la flecha de «${name(e.from,refs)}» a «${name(e.to,refs)}»`:'Quitar una flecha'})():o.op==='borrar'?`Borrar «${name(o.id,refs)}»`:'Cambio desconocido';
+   if(/^borrar/.test(o.op))li.className='del';ul.appendChild(li)}
+  const ok=document.createElement('button');ok.className='pri';ok.textContent='Aplicar estos cambios';
+  ok.onclick=()=>{if(board!==at){say('ia err','Estos cambios son de otro flujo. Vuelve a él para aplicarlos.');return}const n=apply(ops);ok.disabled=true;ok.textContent=`Aplicados ${n} de ${ops.length} · Ctrl+Z los deshace`};
+  el.append(ul,ok);el.scrollIntoView({block:'end'});
+ }
+ function freeSpot(x,y){while([...nodes.values()].some(n=>!isZone(n)&&Math.abs(n.x-x)<260&&Math.abs(n.y-y)<150))y+=170;return{x,y}}
+ function fill(n,o){
+  if(typeof o.title==='string')n.title=o.title.slice(0,300);
+  if(typeof o.notes==='string')n.notes=o.notes.slice(0,5000);
+  if(o.kind&&KINDS().includes(o.kind)&&(!n.kind||isCard(n)&&isCard({kind:o.kind})))n.kind=o.kind;
+  if(isCard(n)&&STATUS.some(s=>s.id===o.status))n.status=o.status;
+  if((isCard(n)||n.kind==='accion')&&Array.isArray(o.anadirCasos))n.limits=[...(n.limits||[]),...o.anadirCasos.filter(c=>c&&c.t).map(c=>({t:String(c.t).slice(0,300),st:['pend','ok','na'].includes(c.st)?c.st:'pend',how:String(c.how||'').slice(0,1000)}))];
+ }
+ function apply(ops){
+  const refs=new Map();let done=0;const real=id=>refs.get(id)||id;
+  for(const o of ops){
+   if(o.op==='crear'){const id=uid(),base=nodes.get(real(o.cerca))||[...nodes.values()].filter(isCard).sort((a,b)=>b.x-a.x)[0];
+    const kind=KINDS().includes(o.kind)?o.kind:'paso';const p=freeSpot(base?base.x+300:120,base?base.y:140);
+    const n={kind,title:'',notes:'',owner:'',tags:[],checks:[],x:p.x,y:p.y,...(isCard({kind})?{status:'pend',fields:[]}:{}),...(kind==='accion'?{trigger:'',system:'',mode:'auto',stage:'propuesta'}:{})};
+    fill(n,{...o,kind:undefined});nodes.set(id,n);if(o.ref)refs.set(o.ref,id);saveNode(id,0);done++}
+   else if(o.op==='editar'){const n=nodes.get(o.id);if(n&&n.kind!=='tarea'){fill(n,o);saveNode(o.id,0);done++}}
+   else if(o.op==='flecha'){const a=real(o.from),b=real(o.to);if(nodes.has(a)&&nodes.has(b)){const ya=[...edges].find(([,e])=>e.from===a&&e.to===b);
+     if(ya){ya[1].label=String(o.label||'').slice(0,80);saveEdge(ya[0])}else link(a,b,String(o.label||'').slice(0,80),{fs:'auto',ts:'auto'});done++}}
+   else if(o.op==='borrarFlecha'){if(edges.has(o.id)){edges.delete(o.id);delDoc('edges',o.id);done++}}
+   else if(o.op==='borrar'){const n=nodes.get(o.id);if(n&&n.kind!=='tarea'){for(const[eid,e]of [...edges])if(e.from===o.id||e.to===o.id){edges.delete(eid);delDoc('edges',eid)}
+     clearTimeout(timers.get(o.id));timers.delete(o.id);pend.delete(o.id);nodes.delete(o.id);delDoc('nodes',o.id);if(sel===o.id)select(null);done++}}
+  }
+  bumpParent();renderAll();renderEdges();return done;
+ }
 })();
 }
 </script>

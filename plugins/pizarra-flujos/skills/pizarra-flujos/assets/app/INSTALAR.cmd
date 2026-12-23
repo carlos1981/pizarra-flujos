@@ -3,68 +3,109 @@ chcp 65001 >nul
 title Instalar la Pizarra de flujos
 setlocal
 set "APP=%~dp0"
+set "DEST=%USERPROFILE%\Flujos\pizarra-flujos"
+rem PIZARRA_PRUEBA=1: ensayo. Dice lo que haria y copia la carpeta, sin instalar nada ni crear accesos directos.
 echo.
 echo   Pizarra de flujos - instalacion
 echo   -------------------------------
-echo   Tus flujos se guardaran en: %APP%..
-echo.
-where node >nul 2>nul
-if errorlevel 1 goto nonode
-for /f "tokens=1 delims=." %%v in ('node -p "process.versions.node"') do set "NV=%%v"
-if %NV% LSS 18 (
-  echo   Tienes Node.js %NV%, y hace falta la version 18 o posterior.
-  goto nonode
-)
-echo   Node.js encontrado.
-rem Python lo usan las skills de Claude para dibujar; la app no lo necesita.
-rem Se ejecuta de verdad porque Windows trae un "python" falso que solo abre la Store.
+if not exist "%APP%server.js" goto sinextraer
+
+rem --- que falta ---
+set "F_NODE=" & set "F_PY=" & set "F_CLAUDE="
+node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)" >nul 2>nul
+if errorlevel 1 set "F_NODE=1"
+rem Python se ejecuta de verdad porque Windows trae un "python" falso que solo abre la Store.
 python -c "import sys; sys.exit(sys.version_info < (3, 8))" >nul 2>nul
-if not errorlevel 1 goto conpython
+if not errorlevel 1 goto hay_py
 py -3 -c "import sys; sys.exit(sys.version_info < (3, 8))" >nul 2>nul
-if not errorlevel 1 goto conpython
+if errorlevel 1 set "F_PY=1"
+:hay_py
+where claude >nul 2>nul
+if errorlevel 1 set "F_CLAUDE=1"
+if not defined F_NODE if not defined F_PY if not defined F_CLAUDE goto todo_hay
+
 echo.
-echo   Falta Python 3.8 o posterior. La pizarra funciona sin el, pero Claude lo necesita para dibujar en ella.
-choice /c SN /m "  Instalarlo ahora con winget"
-if errorlevel 2 goto sinpython
-winget install -e --id Python.Python.3.13 --accept-source-agreements --accept-package-agreements
-if errorlevel 1 goto sinpython
-echo   Python instalado. Si tienes Claude abierto, cierralo y vuelve a abrirlo.
-goto trasPython
-:sinpython
-echo   Puedes instalarlo mas tarde desde https://www.python.org/downloads/
-goto trasPython
-:conpython
-echo   Python encontrado.
-:trasPython
-cscript //nologo "%APP%crear-acceso-directo.vbs"
+echo   Hay que instalar:
+if defined F_NODE   echo     - Node.js      hace funcionar la pizarra
+if defined F_PY     echo     - Python       lo usa Claude para dibujar
+if defined F_CLAUDE echo     - Claude Code  necesita una cuenta de Claude de pago: Pro o superior
 echo.
-echo   Listo. Tienes "Pizarra de flujos" en el escritorio y en el menu Inicio.
-echo   Para anclarla a la barra de tareas: abrela, clic derecho en su icono y "Anclar a la barra de tareas".
+if defined PIZARRA_PRUEBA goto copiar
+where winget >nul 2>nul
+if errorlevel 1 goto sin_winget
+echo   Se instalan con winget, aceptando las licencias de cada programa.
+choice /c SN /m "  Instalarlo todo ahora"
+if errorlevel 2 goto sin_permiso
+if defined F_NODE   winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+if defined F_PY     winget install -e --id Python.Python.3.13 --accept-source-agreements --accept-package-agreements
+if defined F_CLAUDE winget install -e --id Anthropic.ClaudeCode --accept-source-agreements --accept-package-agreements
+rem Recoger el PATH nuevo sin tener que cerrar la ventana
+for /f "delims=" %%p in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"') do set "PATH=%%p"
+where node >nul 2>nul
+if errorlevel 1 goto reintentar
+goto copiar
+:todo_hay
+echo   Ya tienes Node.js, Python y Claude Code.
+
+:copiar
+rem Si se ejecuta desde Descargas o una carpeta temporal, se copia a un sitio fijo
+echo %APP% | findstr /i /c:"\Downloads\\" /c:"\Descargas\\" /c:"\Temp\\" >nul
+if errorlevel 1 goto en_sitio
 echo.
+echo   Copiando la pizarra a %DEST%
+robocopy "%APP%." "%DEST%" /E /XD .git /XF proyectos.json /NFL /NDL /NJH /NJS /NP >nul
+if errorlevel 8 goto error_copia
+set "APP=%DEST%\"
+:en_sitio
+echo   Tus flujos se guardaran en: %APP%..
+if defined PIZARRA_PRUEBA goto fin_prueba
+
+cscript //nologo "%APP%crear-acceso-directo.vbs" /silencio
+echo   Creado el icono "Pizarra de flujos" en el escritorio y en el menu Inicio.
+
 where claude >nul 2>nul
 if errorlevel 1 goto abrir
+if not exist "%APP%.claude-plugin\marketplace.json" goto sesion
 echo.
-choice /c SN /m "  Tienes Claude Code. Instalar tambien el plugin con las skills (pizarra-flujos y disenar-en-pizarra)"
-if errorlevel 2 goto abrir
-call claude plugin marketplace add "%APP%."
+echo   Instalando las skills en Claude...
+call claude plugin marketplace add "%APP%." >nul 2>nul
 call claude plugin install pizarra-flujos@pizarra-flujos
+:sesion
+call claude auth status >nul 2>nul
+if not errorlevel 1 goto abrir
+echo.
+echo   Ultimo paso: inicia sesion con tu cuenta de Claude en el navegador que se va a abrir.
+call claude auth login
 :abrir
-echo   Abriendo la pizarra...
+echo.
+echo   Listo. Abriendo la pizarra...
 start "" wscript.exe "%APP%iniciar-pizarra.vbs"
-timeout /t 4 >nul
+timeout /t 5 >nul
 exit /b 0
 
-:nonode
+:fin_prueba
+echo   Ensayo terminado: no se ha instalado nada.
+exit /b 0
+:sinextraer
 echo.
-echo   Falta Node.js (version 18 o posterior). Es gratuito.
-choice /c SN /m "  Instalarlo ahora con winget"
-if errorlevel 2 goto manual
-winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
-echo.
-echo   Cuando termine, cierra esta ventana y vuelve a hacer doble clic en INSTALAR.cmd.
+echo   Antes de instalar, descomprime el archivo: clic derecho en el .zip y "Extraer todo".
 pause
 exit /b 1
-:manual
-echo   Descargalo de https://nodejs.org (version LTS), instalalo y vuelve a abrir INSTALAR.cmd.
+:sin_winget
+echo   Este Windows no tiene winget. Instala a mano lo de la lista y vuelve a abrir este archivo:
+echo     https://nodejs.org   https://www.python.org/downloads/   https://code.claude.com
+pause
+exit /b 1
+:sin_permiso
+echo   No se ha instalado nada.
+pause
+exit /b 1
+:reintentar
+echo.
+echo   Cierra esta ventana y vuelve a hacer doble clic en INSTALAR.cmd.
+pause
+exit /b 1
+:error_copia
+echo   No se ha podido copiar la carpeta a %DEST%
 pause
 exit /b 1

@@ -1,11 +1,13 @@
 ﻿PIZARRA DE FLUJOS - CÓMO INSTALARLA
 
-1. Deja esta carpeta «Flujos» donde quieras guardar tus proyectos
-   (por ejemplo en Documentos o en una carpeta sincronizada en la nube).
-2. Entra en «pizarra-flujos» y haz doble clic en INSTALAR.cmd.
-   - Si no tienes Node.js, te ofrece instalarlo (es gratuito).
-   - Crea el acceso directo «Pizarra de flujos» en el escritorio y en el menú Inicio, y abre la pizarra.
-3. Para anclarla a la barra de tareas: con la pizarra abierta, clic derecho en su icono > «Anclar a la barra de tareas».
+1. Descarga https://github.com/carlos1981/pizarra-flujos/archive/refs/heads/main.zip
+2. Clic derecho en el archivo > «Extraer todo».
+3. Abre la carpeta y haz doble clic en INSTALAR.cmd.
+   - Si Windows avisa de que ha protegido tu equipo: «Más información» > «Ejecutar de todas formas».
+   - Te dice lo que falta (Node.js, Python, Claude Code) y lo instala con una sola confirmación.
+   - La primera vez, inicia sesión con tu cuenta de Claude. Hace falta un plan Pro o superior.
+   - Deja el icono «Pizarra de flujos» en el escritorio y abre la pizarra.
+   - Desde Descargas, la copia a la carpeta «Flujos» de tu usuario; ahí se guardan tus proyectos.
 
 CÓMO SE GUARDAN LOS DATOS
 Cada proyecto es una subcarpeta de «Flujos» con una carpeta «pizarra» dentro, en archivos .json.

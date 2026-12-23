@@ -16,6 +16,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { exec } = require('node:child_process');
+const chat = require('./chat.js');
 
 // ---------- argumentos ----------
 const args = process.argv.slice(2);
@@ -342,7 +343,7 @@ const server = http.createServer(async (req, res) => {
       const file = path.normalize(rest).replace(/^([/\\])+/, ''); if (file.startsWith('..')) return send(res, 403, 'no', 'text/plain');
       return serveApp(res, file, false);
     }
-    m = P.match(/^\/api\/p\/([a-z0-9-]+)\/(info|events|list|doc|export)$/);
+    m = P.match(/^\/api\/p\/([a-z0-9-]+)\/(info|events|list|doc|export|chat)$/);
     if (m) {
       const p = findProject(m[1]); if (!p) return send(res, 404, { error: 'no existe ese proyecto' });
       const s = store(p.dir);
@@ -356,6 +357,19 @@ const server = http.createServer(async (req, res) => {
           const docs = await s.all(); const stamp = new Date().toISOString().slice(0, 10);
           return send(res, 200, JSON.stringify({ formato: 'pizarra-flujos', version: 1, flujo: p.name, exportado: new Date().toISOString(), docs }, null, 2), 'application/json; charset=utf-8',
             { 'Content-Disposition': `attachment; filename="${slug(p.name)}-${stamp}.json"` });
+        }
+        case 'chat': {
+          // Arranca un proceso: solo desde esta misma página (ni otras webs ni nombres de red que apunten aquí).
+          if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return send(res, 403, { error: 'no permitido' });
+          if (req.method === 'GET') return send(res, 200, { available: !!chat.findClaude() });
+          if (req.method !== 'POST' || req.headers['x-pizarra'] !== '1') return send(res, 405, { error: 'método no permitido' });
+          const { board, selected, message, session } = await body(req);
+          if (!String(message || '').trim()) throw new Error('escribe algo');
+          const [b] = checkPath(String(board), false);
+          const doc = await s.read(['boards', b]); if (!doc) throw new Error('no existe ese flujo');
+          const context = chat.boardContext(doc.name || '', await s.list(['boards', b, 'nodes']), await s.list(['boards', b, 'edges']), SEG.test(selected || '') ? selected : null);
+          const r = await chat.ask({ dir: p.dir, session, prompt: context + '\n' + String(message).slice(0, 8000), onClose: (fn) => res.on('close', fn) });
+          return send(res, 200, r);
         }
         case 'doc': {
           const dp = url.searchParams.get('path'); const segs = checkPath(dp, true);
