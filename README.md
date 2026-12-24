@@ -168,10 +168,6 @@ MiProyecto/pizarra/
 
 ## Uso con Claude
 
-### Calidad del flujo
-
-El botón **Calidad** pone un semáforo en cada tarjeta con lo que le falta (flechas, casos límite sin resolver, descripción, responsable, duración) y una puntuación de 0 a 100. En local, **Opinión de Claude** pide además una valoración del contenido.
-
 ### Diseñar algo desde cero: skill `disenar-en-pizarra`
 
 Si describes en texto lo que quieres hacer («quiero un formulario de alta de incidencias que cree el ticket en Jira…»), Claude te pregunta lo justo y lo dibuja en la pizarra. Hay tres marcos:

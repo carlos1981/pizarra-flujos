@@ -317,9 +317,3 @@ Claude puede copiar los datos en los dos sentidos:
 - `skills.js` copia `plugins/pizarra-flujos/skills/*` a `~/.claude/skills` y las marca con `.pizarra-instalada`; una skill sin marca es de la persona y no se toca. El servidor lo repite al arrancar si la copia no tiene `.git` (así se actualizan). Si ya está el plugin, no copia nada.
 - Para probar sin tocar lo propio: `PIZARRA_SKILLS_DIR`, `PIZARRA_NO_SKILLS`, `CLAUDE_CONFIG_DIR`.
 - El chat pide sesión con `claude auth login` desde la pizarra (`chat.login`, `POST …/chat {login:start|status|code}`).
-
-## Lente de calidad (3.20)
-
-- Sección «calidad» de `index.html`; botón `#qlBtn`, barra `#qlBar`. Excluye los modos Gherkin y Casos límite.
-- `qlIssues(id)` hace las comprobaciones sin IA, solo en tarjetas: `[grave, texto]`. **Para añadir una comprobación, añádela ahí.** Cada grave resta 25 y cada detalle 10; la nota del proceso es la media.
-- No guarda nada en los datos. «Opinión de Claude» (solo en local) manda una pregunta al chat (`window.chatAsk`).
