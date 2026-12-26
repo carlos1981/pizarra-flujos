@@ -184,6 +184,10 @@ Los pasos llevan códigos (1.1, 2.3…), así que la especificación y la pizarr
 
 Apuntas a una carpeta con código («dibújame cómo funciona este proyecto») y dibuja cómo funciona hoy: el recorrido real, el archivo de cada paso y los casos que el código no controla. Solo lee. Si pides las brechas, revisa además accesos, entradas, secretos, errores y datos personales, con su gravedad. No sustituye a una auditoría.
 
+### Procesos y C4
+
+Cuando hay software de por medio, las skills preguntan qué vista quieres: el flujo de **procesos** (qué pasa), el **C4** (de qué piezas está hecho) o las dos. Son flujos distintos del mismo proyecto.
+
 ### De una foto a la pizarra: skill `foto-a-flujo`
 
 Mandas la foto de un flujo dibujado en papel o en una pizarra y lo pasa a la herramienta con tus palabras. Lo que no se lee queda marcado como duda.

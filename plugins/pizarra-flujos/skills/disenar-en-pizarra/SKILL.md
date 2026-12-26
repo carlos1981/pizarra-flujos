@@ -29,6 +29,8 @@ Para dibujar se usa la skill **pizarra-flujos**, con su script `pizarra_build.py
 - Si no lo dice, pregúntalo **en la misma tanda que la primera ronda de preguntas**, recomendando el que encaje por el tamaño de lo que describe: una pantalla o una automatización pequeña → Minimal; una funcionalidad → Normal; un sistema o un proceso con varios equipos → Exhaustiva.
 - No le dediques una pregunta aparte.
 
+**La vista.** Si lo que describe implica programar algo, en esa misma tanda pregunta si quiere **Procesos**, **C4** (las piezas del programa) o **las dos**, y sigue `references/c4.md` de la skill pizarra-flujos. Si es solo cómo organizarse, dibuja procesos sin preguntar.
+
 ## 2. Preguntar sin que parezca un test
 
 - **Lee primero.** No preguntes nada que ya esté en el texto, en el proyecto (glosario, equipos, flujos existentes; usa `--inspect` del script) o que se pueda deducir con sensatez.

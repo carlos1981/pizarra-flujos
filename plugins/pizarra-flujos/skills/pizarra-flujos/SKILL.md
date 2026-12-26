@@ -15,6 +15,10 @@ Cuando la persona describe una idea, un problema o un proceso que aún no está 
 
 No te pongas a programar una aplicación cuando lo que pide es cómo debería funcionar: eso se dibuja. El código viene después y solo si lo pide.
 
+## Procesos o C4
+
+Hay dos vistas: **Procesos** (qué pasa y en qué orden, la normal) y **C4** (de qué piezas está hecho un programa). Cuando haya software de por medio y no haya dicho cuál quiere, pregúntalo junto con el nivel de detalle: Procesos, C4 o las dos. Antes de dibujar un C4, lee `references/c4.md`.
+
 ## Vocabulario
 
 - **Proyecto:** una carpeta con una subcarpeta `pizarra/`. Aparece en la pantalla de inicio de la app.
